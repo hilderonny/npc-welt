@@ -22,7 +22,7 @@ export function activityText(state) {
 }
 
 // Alles für die Detailansicht; logLimit = Anzahl neuester Log-Einträge (neueste zuerst)
-export function describeNpc(person, state, { villageName = '', logLimit = 100 } = {}) {
+export function describeNpc(person, state, { villageName = '', logLimit = 99 } = {}) {
   return {
     id: person.id,
     name: person.name,

@@ -71,7 +71,7 @@ const App = {
           </p>
           <h2>Gedanken</h2>
           <ol class="log" data-test="log">
-            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick">{{ e.t }}</span> {{ e.text }}</li>
+            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick" :title="'Schritt ' + e.t">{{ i + 1 }}</span><span>{{ e.text }}</span></li>
           </ol>
         </div>
       </section>

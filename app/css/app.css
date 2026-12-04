@@ -264,9 +264,11 @@ button:focus-visible,
 }
 .log li {
   display: grid;
-  grid-template-columns: 2.8em 1fr;
+  grid-template-columns: 2ch 1fr;
+  gap: 0.6ch;
 }
 .log .tick {
+  text-align: right;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }

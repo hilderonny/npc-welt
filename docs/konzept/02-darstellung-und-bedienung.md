@@ -21,7 +21,7 @@
 
 ## Detailansicht (Entscheidung 04.12.2026: untere Bildschirmhälfte)
 - Erscheint mit dem Antippen eines NPC in der **unteren Bildschirmhälfte**; die Welt bleibt oben sichtbar, der verfolgte NPC steht in der Mitte der oberen Hälfte. Zoomknöpfe rücken über die Ansicht.
-- Inhalt (`describeNpc` in `sim/describe.mjs`, rein): Porträt (Kopf des Sprites, 4-fach), Name, Dorf, Id, aktuelle Tätigkeit („Auf dem Weg: Trinken (noch 12 Kacheln)“, „Schlafen (im Haus)“), Bedürfnisse als Balken **mit Prozentzahl** (ab 70 % zusätzlich „!“), Persönlichkeit, Fähigkeiten, **Gedanken** = Log, neueste zuerst (höchstens 100). Aktualisiert nach jedem Simulationsschritt.
+- Inhalt (`describeNpc` in `sim/describe.mjs`, rein): Porträt (Kopf des Sprites, 4-fach), Name, Dorf, Id, aktuelle Tätigkeit („Auf dem Weg: Trinken (noch 12 Kacheln)“, „Schlafen (im Haus)“), Bedürfnisse als Balken **mit Prozentzahl** (ab 70 % zusätzlich „!“), Persönlichkeit, Fähigkeiten, **Gedanken** = Log, neueste zuerst, höchstens 99, durchnummeriert (1 = neuester; Schritt als Tooltip). Aktualisiert nach jedem Simulationsschritt.
 - Schließen-Knopf „×“ oder Antippen woanders gibt den NPC frei.
 - **Denkblase „…“** über dem NPC für 6 Schritte nach jeder Entscheidung (nur Anzeige, nicht im Spielstand).
 - **Chunkübersicht:** NPCs als weiße Punkte mit dunklem Rand, der verfolgte größer mit Ring.
