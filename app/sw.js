@@ -1,6 +1,6 @@
 // Automatisch erzeugt von scripts/gen-sw.mjs – nicht von Hand ändern.
 // Hält alle Dateien der App vorrätig (offline nutzbar). Spielstände liegen in IndexedDB, nicht hier.
-const CACHE = 'npc-welt-688bf0406e8e';
+const CACHE = 'npc-welt-2c8b6cf74fd0';
 const FILES = [
   "./",
   "./assets/fonts/LICENSE-vt323.txt",
