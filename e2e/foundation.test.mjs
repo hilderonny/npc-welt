@@ -9,6 +9,11 @@ test('Welt wird angezeigt, Zoomen und Verschieben funktionieren', async () => {
   try {
     const position = page.locator('[data-test="position"]');
     assert.match(await position.textContent(), /Normal/);
+    // Erster Start: Kamera steht im nächsten Dorf, dessen Name wird angezeigt
+    assert.match(
+      await page.locator('[data-test="village"]').textContent(),
+      /^\s*[A-ZÄÖÜ][a-zäöüß]+\s*$/,
+    );
     const before = await position.textContent();
     await page.mouse.move(200, 400);
     await page.mouse.down();

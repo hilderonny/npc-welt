@@ -34,4 +34,4 @@ test('World: Kachelzugriff über Chunkgrenzen und Cache-Grenze', () => {
   assert.ok(p && w.tile(p.x, p.y).ground !== 'water');
 });
 
-const REF = 'b0110c511452a1cdca8a0c6b74a9083efd5ea615bedf6669d47b9030f909b31b';
+const REF = 'c799765ab101f0e2891aa57f09478dbb2454db8fd2f5520abd2719b08e522fdb';

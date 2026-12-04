@@ -12,6 +12,17 @@ Kacheln 16×16 px mit 1 px Abstand. Zelle `[Spalte, Zeile]` liegt bei `x = Spalt
 - `terrain`: Name → Zelle + Durchschnittsfarbe (für die Chunkübersicht). Neue Kacheln hier eintragen.
 - `characterLayers`: je Schicht alle nicht leeren Zellen.
 
+## Dorfkacheln (Kenney *Roguelike/RPG Pack*)
+| Teil | Zellen |
+|---|---|
+| Dach braun / hell (3×3: Ecken, Kanten, Mitte) | Spalten 24–26 / 17–19, Zeilen 21–23 |
+| Wand hell / grau / Holz (links, Mitte, rechts) | Zeile 16, ab Spalte 17 / 20 / 37 |
+| Tür, Fenster (über die Wand gelegt, `cells`) | [32, 0], [42, 1] |
+| Brunnen (3×3) | Spalten 2–4, Zeilen 3–5 |
+| Pflaster, Feldpflanzen, Wegweiser | [7, 2]; [22, 10], [22, 11]; [19, 0] |
+
+Katalogeinträge mit `cells` werden übereinander gezeichnet (Wand + Tür).
+
 ## Figuren aus Schichten
 Reihenfolge `body` → `legs` → `torso` → `hair` → `hat` (`character.mjs`). Bereiche im Charaktersatz:
 - Körper (Hautfarben): Spalten 0–1, Zeilen 0–3

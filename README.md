@@ -8,7 +8,7 @@ Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki
 
 ## Stand
 
-Grundgerüst: generierte Welt mit Biomen, Verschieben per Wischen, drei Zoomstufen, Platzhalterfiguren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Dörfer und NPC-Simulation folgen, siehe [docs/fahrplan.md](docs/fahrplan.md).
+Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste), Verschieben per Wischen, drei Zoomstufen, Platzhalterfiguren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Die NPC-Simulation folgt, siehe [docs/fahrplan.md](docs/fahrplan.md).
 
 ## Starten
 

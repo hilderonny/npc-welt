@@ -19,10 +19,10 @@ npm run check        # vor jedem Commit, nur bei Grün committen
 
 ## Aufbau
 - `app/js/core/`: `rng.mjs` (Hash, Zufall mit speicherbarem Zustand), `savegame.mjs` (Format, Version, Migrationen, strenge Prüfung), `storage.mjs` (IndexedDB).
-- `app/js/world/`: `noise.mjs`, `generator.mjs` (Chunks, Biome), `world.mjs` (Chunk-Cache, Kachelzugriff), `character.mjs` (Aussehen aus Grafikschichten).
+- `app/js/world/`: `noise.mjs`, `biome.mjs`, `tiles.mjs` (Kachel-Ids, Begehbarkeit), `village.mjs` (Dörfer je Region, Ids, Überschreibungen), `generator.mjs` (Chunks), `world.mjs` (Cache für Chunks und Dörfer, Kachelzugriff), `character.mjs` (Aussehen aus Grafikschichten).
 - `app/js/render/`: `camera.mjs` (Zoomstufen, Verschieben; rein), `renderer.mjs` (Canvas).
 - `app/js/main.mjs`: Vue-App, Bedienung. Geplant: `app/js/sim/` (NPC-Logik, rein und testbar), später in einem Web Worker.
-- `app/config/`: Konfiguration der Welt (Startwert, Überschreibungen für Dörfer/NPCs). **Hier landen die Änderungswünsche des Nutzers**, wo immer möglich.
+- `app/config/`: `world.json` (Startwert), `villages.json` (Überschreibungen je Dorf-Id, Format in `docs/konzept/01-welt.md`). **Hier landen die Änderungswünsche des Nutzers**, wo immer möglich.
 - `app/assets/`: Kenney-Kachelsätze (CC0) + `tiles.json` (Katalog: Zellen und Durchschnittsfarbe).
 
 ## Konventionen

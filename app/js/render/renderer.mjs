@@ -1,5 +1,6 @@
 // Zeichnet die Welt auf ein Canvas, je nach Zoomstufe als Kacheln, Pixel je Kachel oder Pixel je Chunk.
 import { CHUNK_SIZE, GROUND, OBJECTS, chunkBiome } from '../world/generator.mjs';
+import { REGION_SIZE, VILLAGE_RADIUS } from '../world/village.mjs';
 import { LAYER_ORDER } from '../world/character.mjs';
 import { pxPerTile, toScreen, visibleTiles } from './camera.mjs';
 
@@ -52,6 +53,12 @@ export class Renderer {
     else this.drawGlobal(cam);
   }
 
+  // Katalogeintrag: eine Zelle (cell) oder übereinanderliegende Zellen (cells)
+  terrainSprite(name, dx, dy, size) {
+    const e = this.tiles.terrain[name];
+    for (const cell of e.cells || [e.cell]) this.sprite(this.terrain, cell, dx, dy, size);
+  }
+
   sprite(img, [col, row], dx, dy, size) {
     const step = this.tiles.tileSize + this.tiles.spacing;
     const t = this.tiles.tileSize;
@@ -69,7 +76,7 @@ export class Renderer {
         const px = Math.floor(p.x);
         const py = Math.floor(p.y);
         this.sprite(this.terrain, terrain[t.ground].cell, px, py, s + 1);
-        if (t.object) this.sprite(this.terrain, terrain[t.object].cell, px, py, s);
+        if (t.object) this.terrainSprite(t.object, px, py, s);
       }
     }
     for (const f of figures) {
@@ -122,6 +129,34 @@ export class Renderer {
         );
       }
     }
+    this.ctx.font = 'bold 13px system-ui, sans-serif';
+    this.ctx.textAlign = 'center';
+    for (const site of this.visibleVillages(v)) {
+      const p = toScreen(cam, site.x + 0.5, site.y - VILLAGE_RADIUS - 1, this.width, this.height);
+      this.label(site.name, p.x, p.y);
+    }
+  }
+
+  // Dorfnamen gut lesbar: heller Text mit dunklem Rand
+  label(text, x, y) {
+    const ctx = this.ctx;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(20, 30, 40, 0.85)';
+    ctx.fillStyle = '#fff';
+    ctx.strokeText(text, x, y);
+    ctx.fillText(text, x, y);
+  }
+
+  visibleVillages(v) {
+    const list = [];
+    const r0 = (c) => Math.floor((c - VILLAGE_RADIUS) / REGION_SIZE);
+    const r1 = (c) => Math.floor((c + VILLAGE_RADIUS) / REGION_SIZE);
+    for (let ry = r0(v.y0); ry <= r1(v.y1); ry++)
+      for (let rx = r0(v.x0); rx <= r1(v.x1); rx++) {
+        const site = this.world.villageSite(rx, ry);
+        if (site) list.push(site);
+      }
+    return list;
   }
 
   drawGlobal(cam) {
@@ -141,5 +176,28 @@ export class Renderer {
         this.ctx.fillRect(Math.floor(p.x), Math.floor(p.y), Math.ceil(s), Math.ceil(s));
       }
     }
+    // Dörfer als kleine Häuschen (Form statt nur Farbe)
+    for (const site of this.visibleVillages(v)) {
+      const p = toScreen(cam, site.x, site.y, this.width, this.height);
+      this.house(Math.round(p.x), Math.round(p.y));
+    }
+  }
+
+  house(x, y) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y);
+    ctx.lineTo(x, y - 5);
+    ctx.lineTo(x + 5, y);
+    ctx.lineTo(x + 4, y);
+    ctx.lineTo(x + 4, y + 5);
+    ctx.lineTo(x - 4, y + 5);
+    ctx.lineTo(x - 4, y);
+    ctx.closePath();
+    ctx.fillStyle = '#c4874f';
+    ctx.strokeStyle = '#2a1d14';
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
   }
 }

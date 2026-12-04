@@ -1,0 +1,324 @@
+// Dörfer: höchstens eines je Region (REGION_CHUNKS × REGION_CHUNKS Chunks), deterministisch aus
+// Startwert + Regionskoordinaten. Ergebnis ist ein Raster rund um die Dorfmitte, das der Generator
+// in die Chunks einstempelt. Überschreibungen aus app/config/villages.json (Schlüssel = Dorf-Id).
+import { Rng, hash32 } from '../core/rng.mjs';
+import { biomeAt } from './biome.mjs';
+import { CHUNK_SIZE, GROUND, KEEP, OBJECTS, ROOF_STYLES, WALL_STYLES } from './tiles.mjs';
+
+export const REGION_CHUNKS = 3;
+export const REGION_SIZE = REGION_CHUNKS * CHUNK_SIZE;
+export const VILLAGE_RADIUS = 30; // halbe Kantenlänge des Dorfrasters
+const SIZE = 2 * VILLAGE_RADIUS + 1;
+const MARGIN = VILLAGE_RADIUS + 12; // Abstand der Dorfmitte zum Regionsrand
+const CHANCE = 75; // Prozent der geeigneten Regionen mit Dorf
+const ROAD_HALF = 1; // Hauptstraßen 3 Kacheln breit
+const PLAZA_HALF = 3;
+
+const G = Object.fromEntries(GROUND.map((n, i) => [n, i]));
+const O = Object.fromEntries(OBJECTS.map((n, i) => [n, i]));
+const GRID9 = ['nw', 'n', 'ne', 'w', 'c', 'e', 'sw', 's', 'se'];
+
+const NAME_START = [
+  'Eichen',
+  'Moos',
+  'Birken',
+  'Linden',
+  'Tannen',
+  'Stein',
+  'Mühl',
+  'Rosen',
+  'Wolfs',
+  'Hasel',
+  'Bären',
+  'Falken',
+  'Kalten',
+  'Grün',
+  'Roth',
+  'Weiden',
+  'Ahorn',
+  'Fuchs',
+  'Sonnen',
+  'Nebel',
+  'Erlen',
+  'Buchen',
+  'Kirsch',
+  'Hirsch',
+  'Lerchen',
+  'Wiesen',
+  'Schwarz',
+  'Silber',
+];
+const NAME_END = [
+  'dorf',
+  'bach',
+  'brunn',
+  'feld',
+  'hausen',
+  'heim',
+  'tal',
+  'au',
+  'berg',
+  'wald',
+  'stedt',
+  'ingen',
+  'rode',
+  'hof',
+  'furt',
+  'see',
+  'winkel',
+  'grund',
+];
+
+export const villageId = (rx, ry) => `village:${rx}:${ry}`;
+export const regionOf = (tileCoord) => Math.floor(tileCoord / REGION_SIZE);
+
+export function villageName(seed, rx, ry) {
+  const h = hash32(seed, 606, rx, ry);
+  return NAME_START[h % NAME_START.length] + NAME_END[(h >>> 12) % NAME_END.length];
+}
+
+const LAND = new Set(['meadow', 'forest', 'beach', 'desert']);
+
+// Geeignet: Mitte auf Wiese, Wald oder Wüste, ganzes Dorfgebiet Land ohne Gebirge (Stichproben)
+function suitable(seed, x, y) {
+  const mid = biomeAt(seed, x, y);
+  if (mid === 'beach' || !LAND.has(mid)) return false;
+  const r = VILLAGE_RADIUS;
+  for (let dy = -r; dy <= r; dy += 10) {
+    for (let dx = -r; dx <= r; dx += 10) {
+      if (!LAND.has(biomeAt(seed, x + dx, y + dy))) return false;
+    }
+  }
+  return true;
+}
+
+// Lage des Dorfs einer Region (günstig, ohne Raster) – z. B. für die globale Ansicht
+export function villageSite(seed, rx, ry, overrides = {}) {
+  const id = villageId(rx, ry);
+  const o = overrides[id] || {};
+  if (o.remove) return null;
+  const h = hash32(seed, 404, rx, ry);
+  const span = REGION_SIZE - 2 * MARGIN;
+  if (o.add || h % 100 < CHANCE) {
+    for (let k = 0; k < 8; k++) {
+      const hk = hash32(h, k);
+      const x = rx * REGION_SIZE + MARGIN + (hk % span);
+      const y = ry * REGION_SIZE + MARGIN + ((hk >>> 16) % span);
+      if (suitable(seed, x, y))
+        return { id, rx, ry, x, y, name: o.name || villageName(seed, rx, ry) };
+    }
+  }
+  if (!o.add) return null;
+  const half = REGION_SIZE >> 1;
+  const x = rx * REGION_SIZE + half;
+  const y = ry * REGION_SIZE + half;
+  return { id, rx, ry, x, y, name: o.name || villageName(seed, rx, ry) };
+}
+
+// Vollständiges Dorf: Raster (Boden/Gegenstände, KEEP = unverändert) und Gebäudeliste
+export function villageLayout(seed, rx, ry, overrides = {}) {
+  const site = villageSite(seed, rx, ry, overrides);
+  if (!site) return null;
+  const o = overrides[site.id] || {};
+  const rng = new Rng(hash32(seed, 505, rx, ry));
+  const R = VILLAGE_RADIUS;
+  const x0 = site.x - R;
+  const y0 = site.y - R;
+  const ground = new Uint8Array(SIZE * SIZE).fill(KEEP);
+  const objects = new Uint8Array(SIZE * SIZE).fill(KEEP);
+  // Belegung: 0 frei, 1 Straße/Platz/Weg, 2 Gebäude/Feld, 3 reserviert (vor der Haustür)
+  const used = new Uint8Array(SIZE * SIZE);
+  const idx = (lx, ly) => ly * SIZE + lx;
+  const inside = (lx, ly, pad = 0) => lx >= pad && ly >= pad && lx < SIZE - pad && ly < SIZE - pad;
+  const landCache = new Int8Array(SIZE * SIZE).fill(-1);
+  const land = (lx, ly) => {
+    const i = idx(lx, ly);
+    if (landCache[i] < 0) landCache[i] = LAND.has(biomeAt(seed, x0 + lx, y0 + ly)) ? 1 : 0;
+    return landCache[i] === 1;
+  };
+  const setGround = (lx, ly, g, mark = 1) => {
+    ground[idx(lx, ly)] = g;
+    used[idx(lx, ly)] = mark;
+  };
+  const buildings = [];
+
+  // Platz mit Brunnen
+  for (let dy = -PLAZA_HALF; dy <= PLAZA_HALF; dy++)
+    for (let dx = -PLAZA_HALF; dx <= PLAZA_HALF; dx++) setGround(R + dx, R + dy, G.cobble);
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      objects[idx(R + dx, R + dy)] = O[`well_${GRID9[(dy + 1) * 3 + dx + 1]}`];
+  buildings.push({ id: `${site.id}:well`, type: 'well', x: site.x - 1, y: site.y - 1, w: 3, h: 3 });
+
+  // Hauptstraßen in vier Richtungen, enden vor Wasser
+  const DIRS = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ];
+  const roads = DIRS.map(([dx, dy]) => {
+    const want = 8 + rng.int(14);
+    let len = 0;
+    for (let t = PLAZA_HALF + 1; t <= PLAZA_HALF + want; t++) {
+      const cx = R + dx * t;
+      const cy = R + dy * t;
+      if (!inside(cx, cy, 3) || !land(cx, cy)) break;
+      for (let s = -ROAD_HALF; s <= ROAD_HALF; s++) setGround(cx + dy * s, cy + dx * s, G.dirt);
+      len = t;
+    }
+    return { dx, dy, len };
+  });
+  // Wegweiser an der ersten Straße
+  const first = roads.find((r) => r.len > PLAZA_HALF + 2);
+  if (first) {
+    const sx = R + first.dx * (PLAZA_HALF + 2) + first.dy * (ROAD_HALF + 1);
+    const sy = R + first.dy * (PLAZA_HALF + 2) + first.dx * (ROAD_HALF + 1);
+    if (inside(sx, sy) && land(sx, sy)) {
+      objects[idx(sx, sy)] = O.sign;
+      used[idx(sx, sy)] = 2;
+    }
+  }
+
+  const rectFree = (lx, ly, w, h, pad) => {
+    for (let y = ly - pad; y < ly + h + pad; y++)
+      for (let x = lx - pad; x < lx + w + pad; x++)
+        if (!inside(x, y, 1) || used[idx(x, y)]) return false;
+    const corners = [
+      [lx, ly],
+      [lx + w - 1, ly],
+      [lx, ly + h - 1],
+      [lx + w - 1, ly + h - 1],
+      [lx + (w >> 1), ly + (h >> 1)],
+    ];
+    return corners.every(([x, y]) => land(x, y));
+  };
+
+  // Häuser entlang der Straßen; Tür immer unten, davor ein freier Platz für den Weg
+  const desert = biomeAt(seed, site.x, site.y) === 'desert';
+  const style = rng.int(ROOF_STYLES.length * WALL_STYLES.length);
+  const houseTarget = o.houses ?? 4 + rng.int(7);
+  let houses = 0;
+  for (let attempt = 0; attempt < 300 && houses < houseTarget; attempt++) {
+    const road = roads[rng.int(4)];
+    if (road.len < PLAZA_HALF + 3) continue;
+    const w = 4 + rng.int(3);
+    const h = 4 + rng.int(2);
+    const t = PLAZA_HALF + 2 + rng.int(road.len - PLAZA_HALF);
+    const side = rng.int(2) ? 1 : -1;
+    // Neben der Straße: vor der Straße eine Kachel Abstand (bzw. der Platz vor der Haustür)
+    const near = R - ROAD_HALF - 1;
+    const far = R + ROAD_HALF + 2;
+    const lx = road.dx ? R + road.dx * t - (w >> 1) : side < 0 ? near - w : far;
+    const ly = road.dy ? R + road.dy * t - (h >> 1) : side < 0 ? near - h : far;
+    const doorX = lx + (w >> 1);
+    const doorY = ly + h - 1;
+    if (!rectFree(lx, ly, w, h, 1) || !inside(doorX, doorY + 1, 1)) continue;
+    const s = (style + rng.int(2)) % (ROOF_STYLES.length * WALL_STYLES.length);
+    // Helle Dächer auf Sand wären kaum zu sehen
+    const roof = desert ? 'brown' : ROOF_STYLES[s % ROOF_STYLES.length];
+    const wall = WALL_STYLES[Math.floor(s / ROOF_STYLES.length)];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const col = x === 0 ? 0 : x === w - 1 ? 2 : 1;
+        let name;
+        if (y < h - 1) {
+          const row = y === 0 ? 0 : y === h - 2 ? 2 : 1;
+          name = `roof_${roof}_${GRID9[row * 3 + col]}`;
+        } else if (lx + x === doorX) name = `wall_${wall}_door`;
+        else if ((x === 1 || (x === w - 2 && w >= 5)) && x !== doorX - lx)
+          name = `wall_${wall}_window`;
+        else name = `wall_${wall}_${['w', 'c', 'e'][col]}`;
+        objects[idx(lx + x, ly + y)] = O[name];
+        used[idx(lx + x, ly + y)] = 2;
+      }
+    }
+    used[idx(doorX, doorY + 1)] = 3;
+    buildings.push({
+      id: `${site.id}:house${houses}`,
+      type: 'house',
+      x: x0 + lx,
+      y: y0 + ly,
+      w,
+      h,
+      door: { x: x0 + doorX, y: y0 + doorY },
+    });
+    houses++;
+  }
+
+  // Felder am Dorfrand: Reihen mit Pflanzen auf Erde
+  const fieldTarget = o.fields ?? 1 + rng.int(3);
+  let fields = 0;
+  for (let attempt = 0; attempt < 100 && fields < fieldTarget; attempt++) {
+    const w = 5 + rng.int(4);
+    const h = 4 + rng.int(3);
+    const lx = 2 + rng.int(SIZE - w - 4);
+    const ly = 2 + rng.int(SIZE - h - 4);
+    const dist = Math.max(Math.abs(lx + (w >> 1) - R), Math.abs(ly + (h >> 1) - R));
+    if (dist < 12 || !rectFree(lx, ly, w, h, 2)) continue;
+    const crop = rng.int(2) ? O.crop_a : O.crop_b;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        setGround(lx + x, ly + y, G.dirt, 2);
+        objects[idx(lx + x, ly + y)] = y % 2 === 0 ? crop : 0;
+      }
+    }
+    buildings.push({
+      id: `${site.id}:field${fields}`,
+      type: 'field',
+      x: x0 + lx,
+      y: y0 + ly,
+      w,
+      h,
+    });
+    fields++;
+  }
+
+  // Wege von jeder Haustür zur nächsten Straße (Breitensuche, deterministische Reihenfolge)
+  for (const b of buildings) {
+    if (b.type !== 'house') continue;
+    const start = idx(b.door.x - x0, b.door.y - y0 + 1);
+    const prev = new Int32Array(SIZE * SIZE).fill(-1);
+    prev[start] = start;
+    const queue = [start];
+    let goal = -1;
+    for (let q = 0; q < queue.length && goal < 0; q++) {
+      const cur = queue[q];
+      const cx = cur % SIZE;
+      const cy = (cur - cx) / SIZE;
+      for (const [dx, dy] of DIRS) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (!inside(nx, ny)) continue;
+        const n = idx(nx, ny);
+        if (prev[n] >= 0 || !land(nx, ny)) continue;
+        if (used[n] === 1) {
+          prev[n] = cur;
+          goal = n;
+          break;
+        }
+        if (used[n] !== 0) continue;
+        prev[n] = cur;
+        queue.push(n);
+      }
+    }
+    for (let p = goal >= 0 ? prev[goal] : -1; p >= 0; p = p === start ? -1 : prev[p]) {
+      ground[p] = G.dirt;
+      used[p] = 1;
+    }
+  }
+
+  // Bäume im Dorf und um alle Anlagen herum entfernen
+  for (let ly = 0; ly < SIZE; ly++) {
+    for (let lx = 0; lx < SIZE; lx++) {
+      if (!used[idx(lx, ly)]) continue;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) {
+          const i = inside(lx + dx, ly + dy) ? idx(lx + dx, ly + dy) : -1;
+          if (i >= 0 && objects[i] === KEEP) objects[i] = 0;
+        }
+    }
+  }
+
+  return { ...site, x0, y0, size: SIZE, ground, objects, buildings };
+}

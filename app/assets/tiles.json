@@ -41,6 +41,208 @@
     "tree_pine_dark": {
       "cell": [18, 11],
       "color": "#48925b"
+    },
+    "cobble": {
+      "cell": [7, 2],
+      "color": "#e1d4b7"
+    },
+    "roof_brown_nw": {
+      "cell": [24, 21],
+      "color": "#bd8958"
+    },
+    "roof_brown_n": {
+      "cell": [25, 21],
+      "color": "#c18c5a"
+    },
+    "roof_brown_ne": {
+      "cell": [26, 21],
+      "color": "#bd8958"
+    },
+    "roof_brown_w": {
+      "cell": [24, 22],
+      "color": "#c08b59"
+    },
+    "roof_brown_c": {
+      "cell": [25, 22],
+      "color": "#c58f5c"
+    },
+    "roof_brown_e": {
+      "cell": [26, 22],
+      "color": "#c08b59"
+    },
+    "roof_brown_sw": {
+      "cell": [24, 23],
+      "color": "#c38f5d"
+    },
+    "roof_brown_s": {
+      "cell": [25, 23],
+      "color": "#c8925f"
+    },
+    "roof_brown_se": {
+      "cell": [26, 23],
+      "color": "#c38f5d"
+    },
+    "roof_beige_nw": {
+      "cell": [17, 21],
+      "color": "#d8ccb2"
+    },
+    "roof_beige_n": {
+      "cell": [18, 21],
+      "color": "#e0d4ba"
+    },
+    "roof_beige_ne": {
+      "cell": [19, 21],
+      "color": "#d8ccb2"
+    },
+    "roof_beige_w": {
+      "cell": [17, 22],
+      "color": "#ddd1b6"
+    },
+    "roof_beige_c": {
+      "cell": [18, 22],
+      "color": "#e6dabf"
+    },
+    "roof_beige_e": {
+      "cell": [19, 22],
+      "color": "#ddd1b6"
+    },
+    "roof_beige_sw": {
+      "cell": [17, 23],
+      "color": "#dcd0b5"
+    },
+    "roof_beige_s": {
+      "cell": [18, 23],
+      "color": "#e4d8bd"
+    },
+    "roof_beige_se": {
+      "cell": [19, 23],
+      "color": "#dcd0b5"
+    },
+    "wall_beige_w": {
+      "cell": [17, 16],
+      "color": "#d1c3a6"
+    },
+    "wall_beige_c": {
+      "cell": [18, 16],
+      "color": "#d8caab"
+    },
+    "wall_beige_e": {
+      "cell": [19, 16],
+      "color": "#d1c3a6"
+    },
+    "wall_beige_door": {
+      "cells": [
+        [18, 16],
+        [32, 0]
+      ],
+      "color": "#d8caab"
+    },
+    "wall_beige_window": {
+      "cells": [
+        [18, 16],
+        [42, 1]
+      ],
+      "color": "#d8caab"
+    },
+    "wall_grey_w": {
+      "cell": [20, 16],
+      "color": "#c2c2c2"
+    },
+    "wall_grey_c": {
+      "cell": [21, 16],
+      "color": "#bcbcbc"
+    },
+    "wall_grey_e": {
+      "cell": [22, 16],
+      "color": "#b6b6b6"
+    },
+    "wall_grey_door": {
+      "cells": [
+        [21, 16],
+        [32, 0]
+      ],
+      "color": "#bcbcbc"
+    },
+    "wall_grey_window": {
+      "cells": [
+        [21, 16],
+        [42, 1]
+      ],
+      "color": "#bcbcbc"
+    },
+    "wall_wood_w": {
+      "cell": [37, 16],
+      "color": "#af8760"
+    },
+    "wall_wood_c": {
+      "cell": [38, 16],
+      "color": "#b58b63"
+    },
+    "wall_wood_e": {
+      "cell": [39, 16],
+      "color": "#ba8f65"
+    },
+    "wall_wood_door": {
+      "cells": [
+        [38, 16],
+        [32, 0]
+      ],
+      "color": "#b58b63"
+    },
+    "wall_wood_window": {
+      "cells": [
+        [38, 16],
+        [42, 1]
+      ],
+      "color": "#b58b63"
+    },
+    "well_nw": {
+      "cell": [2, 3],
+      "color": "#91c5ca"
+    },
+    "well_n": {
+      "cell": [3, 3],
+      "color": "#82c6cd"
+    },
+    "well_ne": {
+      "cell": [4, 3],
+      "color": "#91c5ca"
+    },
+    "well_w": {
+      "cell": [2, 4],
+      "color": "#7bc5cd"
+    },
+    "well_c": {
+      "cell": [3, 4],
+      "color": "#63c5cf"
+    },
+    "well_e": {
+      "cell": [4, 4],
+      "color": "#7bc5cd"
+    },
+    "well_sw": {
+      "cell": [2, 5],
+      "color": "#93c5ca"
+    },
+    "well_s": {
+      "cell": [3, 5],
+      "color": "#84c6cc"
+    },
+    "well_se": {
+      "cell": [4, 5],
+      "color": "#93c5ca"
+    },
+    "crop_a": {
+      "cell": [22, 10],
+      "color": "#72a030"
+    },
+    "crop_b": {
+      "cell": [22, 11],
+      "color": "#73a12f"
+    },
+    "sign": {
+      "cell": [19, 0],
+      "color": "#aa7f55"
     }
   },
   "characterLayers": {
