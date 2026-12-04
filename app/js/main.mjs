@@ -23,6 +23,7 @@ const App = {
       <header class="bar">
         <strong>NPC-Welt</strong>
         <span class="info" data-test="position">{{ levelLabel }} · {{ Math.round(cam.x) }} / {{ Math.round(cam.y) }}</span>
+        <span v-if="village" class="info" data-test="village" :title="village.id">{{ village.name }}</span>
         <button type="button" @click="menu = !menu" :aria-expanded="menu">Menü</button>
       </header>
       <nav v-if="menu" class="menu">
@@ -46,29 +47,38 @@ const App = {
       message: '',
       error: '',
       seed: 0,
+      ready: 0,
     };
   },
   computed: {
+    // Dorf unter der Bildschirmmitte (Name für Änderungswünsche, Id als Tooltip)
+    village() {
+      return this.ready
+        ? this.world.villageAt(Math.floor(this.cam.x), Math.floor(this.cam.y))
+        : null;
+    },
     levelLabel() {
       return ZOOM_LEVELS[this.cam.level].label;
     },
   },
   async mounted() {
     try {
-      const [config, tiles, terrainImage, characterImage] = await Promise.all([
+      const [config, villages, tiles, terrainImage, characterImage] = await Promise.all([
         loadJson('config/world.json'),
+        loadJson('config/villages.json'),
         loadJson('assets/tiles.json'),
         loadImage('assets/kenney/terrain.png'),
         loadImage('assets/kenney/characters.png'),
       ]);
       this.config = config;
+      this.villages = villages;
       this.tiles = tiles;
       const saved = await loadCurrent().catch(() => null);
-      this.start(saved || createSave({ seed: config.seed }), {
-        terrainImage,
-        characterImage,
-        tiles,
-      });
+      this.start(
+        saved || createSave({ seed: config.seed }),
+        { terrainImage, characterImage, tiles },
+        !saved,
+      );
       window.addEventListener('resize', () => this.resize());
       document.addEventListener('visibilitychange', () => document.hidden && this.persist());
     } catch (e) {
@@ -79,7 +89,7 @@ const App = {
     start(save, assets = this.assets, fresh = false) {
       this.assets = assets;
       this.seed = save.seed;
-      this.world = markRaw(new World(save.seed));
+      this.world = markRaw(new World(save.seed, { villages: this.villages }));
       this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
       this.figures = markRaw(this.demoFigures());
       this.cam = { ...save.camera };
@@ -87,12 +97,14 @@ const App = {
         const p = this.figures[0] || { x: 0, y: 0 };
         this.cam = createCamera(p.x, p.y, 0);
       }
+      this.ready++;
       this.resize();
     },
-    // Platzhalter bis zur Simulation: einige Figuren an festen, aus dem Startwert berechneten Orten
+    // Platzhalter bis zur Simulation: einige Figuren am Platz des Dorfs nahe dem Ursprung
     demoFigures() {
       const list = [];
-      const origin = this.world.findWalkable(0, 0) || { x: 0, y: 0 };
+      const v = this.world.nearestVillage(0, 0);
+      const origin = this.world.findWalkable(v ? v.x + 2 : 0, v ? v.y + 2 : 0) || { x: 0, y: 0 };
       for (let i = 0; i < (this.config.demoFigures || 0); i++) {
         const p = this.world.findWalkable(
           origin.x + (i % 3) * 2,

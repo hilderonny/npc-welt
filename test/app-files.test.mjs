@@ -1,7 +1,7 @@
 // Querschnittsprüfungen über die App-Dateien
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildServiceWorker } from '../scripts/gen-sw.mjs';
 
@@ -16,7 +16,7 @@ test('app/sw.js ist aktuell (sonst: npm run sw)', () => {
 });
 
 test('Welt und Simulation nutzen nie Math.random() oder Date.now() (Determinismus)', () => {
-  for (const dir of ['core', 'world']) {
+  for (const dir of ['core', 'world', 'sim'].filter((d) => existsSync(join(ROOT, 'js', d)))) {
     for (const f of walk(join(ROOT, 'js', dir))) {
       assert.doesNotMatch(
         readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''),
