@@ -1,0 +1,108 @@
+/* Spielwelt füllt den ganzen Bildschirm, die Bedienung liegt in einer zentrierten Spalte. */
+:root {
+  --ui-width: 480px;
+  --bg: #1b2a33;
+  --panel: rgb(20 28 34 / 88%);
+  --text: #f2f2ea;
+  --accent: #f2c14e;
+  --error: #ff8a80;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  overscroll-behavior: none;
+}
+.loading {
+  padding: 16px;
+}
+.world {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  touch-action: none;
+  image-rendering: pixelated;
+  cursor: grab;
+}
+.ui {
+  position: fixed;
+  inset: 0;
+  margin: 0 auto;
+  max-width: var(--ui-width);
+  pointer-events: none;
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+}
+.ui > * {
+  pointer-events: auto;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.bar .info {
+  flex: 1;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+button,
+.button {
+  font: inherit;
+  color: var(--text);
+  background: #33444f;
+  border: 1px solid #56707f;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button:focus-visible,
+.button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.menu {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.message {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+.message.error {
+  color: var(--error);
+}
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+}
+.zoom button {
+  width: 48px;
+  height: 48px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
