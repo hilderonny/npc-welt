@@ -3,7 +3,16 @@ import { World } from './world/world.mjs';
 import { appearanceFromSeed } from './world/character.mjs';
 import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
 import { WALK_TICKS } from './sim/brain.mjs';
-import { ZOOM_LEVELS, createCamera, pan, pickFigure, toWorld, zoom } from './render/camera.mjs';
+import {
+  ZOOM_LEVELS,
+  createCamera,
+  pan,
+  pickFigure,
+  pxPerTile,
+  toWorld,
+  zoom,
+} from './render/camera.mjs';
+import { describeNpc } from './sim/describe.mjs';
 import { Renderer, loadImage } from './render/renderer.mjs';
 import { createSave, parseSave, serializeSave } from './core/savegame.mjs';
 import { loadCurrent, saveCurrent } from './core/storage.mjs';
@@ -25,9 +34,9 @@ const App = {
     <div class="ui">
       <header class="bar">
         <strong>NPC-Welt</strong>
-        <span class="info" data-test="position">{{ levelLabel }} · {{ Math.round(cam.x) }} / {{ Math.round(cam.y) }}</span>
+        <span class="info" data-test="position" :title="levelLabel">{{ levelLabel }}<br />{{ Math.round(cam.x) }} / {{ Math.round(cam.y) }}</span>
         <span v-if="village" class="info" data-test="village" :title="village.id">{{ village.name }}</span>
-        <span v-if="followName" class="info follow" data-test="follow" role="status">Folgt: {{ followName }}</span>
+        <span v-if="followName" class="info follow" data-test="follow" role="status">Folgt:<br />{{ followName }}</span>
         <button type="button" @click="menu = !menu" :aria-expanded="menu">Menü</button>
       </header>
       <nav v-if="menu" class="menu">
@@ -38,7 +47,35 @@ const App = {
         <p v-if="message" class="message" role="status">{{ message }}</p>
       </nav>
       <p v-if="error" class="message error" role="alert">{{ error }}</p>
-      <div class="zoom">
+      <section v-if="detail" class="detail" aria-label="Detailansicht" data-test="detail">
+        <header class="detail-head">
+          <canvas ref="portrait" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+          <div class="detail-title">
+            <strong data-test="detail-name">{{ detail.name }}</strong>
+            <span class="muted">{{ detail.village }} · {{ detail.id }}</span>
+            <span data-test="activity">{{ detail.activity }}</span>
+          </div>
+          <button type="button" class="close" aria-label="Detailansicht schließen" title="Schließen" @click="setFollow(null)">×</button>
+        </header>
+        <div class="detail-body">
+          <ul class="needs" aria-label="Bedürfnisse">
+            <li v-for="n in detail.needs" :key="n.key">
+              <span class="need-label">{{ n.label }}</span>
+              <span class="bar-track" aria-hidden="true"><span class="bar-fill" :class="{ high: n.percent >= 70 }" :style="{ width: n.percent + '%' }"></span></span>
+              <span class="need-value">{{ n.percent }} %{{ n.percent >= 70 ? ' !' : '' }}</span>
+            </li>
+          </ul>
+          <p class="traits">
+            <span v-for="t in detail.traits" :key="t.key">{{ t.label }} {{ t.value }}</span>
+            <span v-for="s in detail.skills" :key="s.key">Fähigkeit {{ s.label }} {{ s.value }}</span>
+          </p>
+          <h2>Gedanken</h2>
+          <ol class="log" data-test="log">
+            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick" :title="'Schritt ' + e.t">{{ i + 1 }}</span><span>{{ e.text }}</span></li>
+          </ol>
+        </div>
+      </section>
+      <div class="zoom" :class="{ raised: detail }">
         <button type="button" aria-label="Näher heran" title="Näher heran" :disabled="cam.level === 0" @click="setZoom(-1)">+</button>
         <button type="button" aria-label="Weiter weg" title="Weiter weg" :disabled="cam.level === levels.length - 1" @click="setZoom(1)">−</button>
       </div>
@@ -52,6 +89,7 @@ const App = {
       error: '',
       seed: 0,
       ready: 0,
+      detail: null, // Inhalt der Detailansicht (describeNpc) des verfolgten NPC
       follow: null, // Id des NPC, dem die Kamera folgt
       followName: '',
     };
@@ -100,6 +138,7 @@ const App = {
       this.seed = save.seed;
       this.follow = null;
       this.followName = '';
+      this.detail = null;
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
       this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
       this.sim = markRaw(
@@ -129,10 +168,13 @@ const App = {
           acc += dt;
           sinceSave += dt;
           const live = liveArea(this.cam.x, this.cam.y);
+          let stepped = false;
           for (let n = 0; acc >= TICK_MS && n < 8; n++) {
             this.sim.step(live);
             acc -= TICK_MS;
+            stepped = true;
           }
+          if (stepped) this.updateDetail();
           acc = Math.min(acc, TICK_MS);
           if (sinceSave > 10000) {
             sinceSave = 0;
@@ -142,16 +184,24 @@ const App = {
         const figures = this.figures(acc / TICK_MS);
         this.lastFigures = figures;
         // Kamera folgt dem angetippten NPC (auch wenn er im Haus ist: dann an der Tür)
+        // Mit Detailansicht steht der NPC in der Mitte der oberen Bildschirmhälfte
         const followed = this.follow && figures.find((f) => f.id === this.follow);
-        if (followed && (followed.x + 0.5 !== this.cam.x || followed.y + 0.5 !== this.cam.y)) {
-          this.cam = { ...this.cam, x: followed.x + 0.5, y: followed.y + 0.5 };
-          this.dirty = true;
+        if (followed) {
+          const shift = this.detail ? this.renderer.height / 4 / pxPerTile(this.cam) : 0;
+          const x = followed.x + 0.5;
+          const y = followed.y + 0.5 + shift;
+          if (x !== this.cam.x || y !== this.cam.y) {
+            this.cam = { ...this.cam, x, y };
+            this.dirty = true;
+          }
         }
-        // Normalansicht jedes Bild (Bewegung), sonst nur nach Änderungen
-        if (this.cam.level === 0 || this.dirty) {
+        // Normal- und Chunkansicht jedes Bild (Bewegung), Global nur nach Änderungen
+        if (this.cam.level < 2 || this.dirty) {
           this.dirty = false;
-          const visible = figures.filter((f) => !f.inside);
-          this.renderer.draw(this.cam, this.cam.level === 0 ? visible : []);
+          this.renderer.draw(
+            this.cam,
+            figures.filter((f) => !f.inside),
+          );
         }
         requestAnimationFrame(frame);
       };
@@ -179,6 +229,7 @@ const App = {
           look,
           inside: state.inside,
           selected: person.id === this.follow,
+          thinking: this.sim.isThinking(person.id),
         });
       }
       return list;
@@ -241,6 +292,27 @@ const App = {
       this.follow = id;
       this.followName = id ? this.sim.people.get(id)?.name || '' : '';
       this.dirty = true;
+      this.updateDetail();
+    },
+    // Detailansicht neu füllen (nach jedem Simulationsschritt und beim Auswählen)
+    updateDetail() {
+      const person = this.follow && this.sim.people.get(this.follow);
+      const state = this.follow && this.sim.states.get(this.follow);
+      if (!person || !state) {
+        this.detail = null;
+        return;
+      }
+      const [, rx, ry] = person.village.split(':').map(Number);
+      const isNew = this.detail?.id !== person.id;
+      this.detail = describeNpc(person, state, {
+        villageName: this.world.village(rx, ry)?.name || '',
+      });
+      if (isNew) this.$nextTick(() => this.drawPortrait(person));
+    },
+    drawPortrait(person) {
+      const c = this.$refs.portrait;
+      const look = this.looks.get(person.id);
+      if (c && look) this.renderer.drawPortrait(c, look);
     },
     currentSave() {
       return createSave({ seed: this.seed, camera: { ...this.cam }, ...this.sim.toSave() });

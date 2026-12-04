@@ -49,7 +49,7 @@ export class Renderer {
     ctx.fillStyle = '#1b2a33';
     ctx.fillRect(0, 0, this.width, this.height);
     if (cam.level === 0) this.drawTiles(cam, figures);
-    else if (cam.level === 1) this.drawChunkPixels(cam);
+    else if (cam.level === 1) this.drawChunkPixels(cam, figures);
     else this.drawGlobal(cam);
   }
 
@@ -87,6 +87,51 @@ export class Renderer {
         if (f.look[layer])
           this.sprite(this.characters, f.look[layer], Math.floor(p.x), Math.floor(p.y), s);
       }
+      if (f.thinking) this.bubble(p.x + s * 0.5, p.y - s * 0.15, s);
+    }
+  }
+
+  // Denkblase „…“ über dem Kopf (x/y = Unterkante Mitte)
+  bubble(x, y, s) {
+    const ctx = this.ctx;
+    const w = s * 0.8;
+    const h = s * 0.42;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h, w, h, h / 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#14202a';
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#14202a';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.arc(x + i * w * 0.22, y - h / 2, s * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Porträt: oberer Teil (Kopf) des zusammengesetzten Sprites auf ein eigenes Canvas
+  drawPortrait(canvas, look, rows = 10) {
+    const g = canvas.getContext('2d');
+    const k = canvas.width / this.tiles.tileSize;
+    const step = this.tiles.tileSize + this.tiles.spacing;
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    for (const layer of LAYER_ORDER) {
+      const cell = look[layer];
+      if (!cell) continue;
+      g.drawImage(
+        this.characters,
+        cell[0] * step,
+        cell[1] * step,
+        this.tiles.tileSize,
+        rows,
+        0,
+        0,
+        this.tiles.tileSize * k,
+        rows * k,
+      );
     }
   }
 
@@ -130,7 +175,7 @@ export class Renderer {
     return c;
   }
 
-  drawChunkPixels(cam) {
+  drawChunkPixels(cam, figures = []) {
     const s = pxPerTile(cam);
     const v = visibleTiles(cam, this.width, this.height);
     for (let cy = Math.floor(v.y0 / CHUNK_SIZE); cy <= Math.floor(v.y1 / CHUNK_SIZE); cy++) {
@@ -145,7 +190,27 @@ export class Renderer {
         );
       }
     }
-    this.ctx.font = 'bold 13px system-ui, sans-serif';
+    // NPCs als Punkte, der verfolgte größer mit Ring
+    const ctx = this.ctx;
+    for (const f of figures) {
+      const p = toScreen(cam, f.x + 0.5, f.y + 0.5, this.width, this.height);
+      if (p.x < -8 || p.y < -8 || p.x > this.width + 8 || p.y > this.height + 8) continue;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, f.selected ? 4 : 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#14202a';
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+      if (f.selected) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+    this.ctx.font = '18px VT323, monospace';
     this.ctx.textAlign = 'center';
     for (const site of this.visibleVillages(v)) {
       const p = toScreen(cam, site.x + 0.5, site.y - VILLAGE_RADIUS - 1, this.width, this.height);

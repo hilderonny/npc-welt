@@ -8,6 +8,7 @@ import { initialState, log, step } from './brain.mjs';
 import { residents } from './residents.mjs';
 
 export const TICK_MS = 250; // 4 Schritte je Sekunde
+const THINK_TICKS = 6; // so lange steht die Denkblase nach einer Entscheidung
 
 const chunkKey = (cx, cy) => `${cx},${cy}`;
 const chunkOfTile = (x, y) => chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(y / CHUNK_SIZE));
@@ -32,6 +33,7 @@ export class Simulation {
     this.states = new Map(); // Id → veränderlicher Zustand
     this.rngs = new Map();
     this.activeVillages = new Set();
+    this.thoughts = new Map(); // Id → Schritt der letzten Entscheidung (Denkblase)
     this.moves = new Map(); // letzte Bewegung je NPC {fx, fy, tick} (nur für weiche Darstellung)
     const villageOf = (id) => id.split(':').slice(1, 3).map(Number);
     for (const s of saved?.npcs || []) {
@@ -100,12 +102,19 @@ export class Simulation {
         fields: village.buildings.filter((b) => b.type === 'field'),
       });
       if (state.x !== fx || state.y !== fy) this.moves.set(id, { fx, fy, tick: this.tickCount });
+      if (state.goal?.started === this.tickCount) this.thoughts.set(id, this.tickCount);
     }
   }
 
   // Alles, was gezeichnet wird: feste Eigenschaften + Zustand
   *npcs() {
     for (const [id, state] of this.states) yield { person: this.people.get(id), state };
+  }
+
+  // Denkt der NPC gerade nach? (kurz nach jeder Entscheidung, nur Anzeige)
+  isThinking(id, ticks = THINK_TICKS) {
+    const t = this.thoughts.get(id);
+    return t !== undefined && this.tickCount - t < ticks;
   }
 
   // Für den Spielstand (Zufallszustände aktualisiert)

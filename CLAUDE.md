@@ -21,7 +21,7 @@ npm run check        # vor jedem Commit, nur bei Grün committen
 - `app/js/core/`: `rng.mjs` (Hash, Zufall mit speicherbarem Zustand), `savegame.mjs` (Format, Version, Migrationen, strenge Prüfung), `storage.mjs` (IndexedDB).
 - `app/js/world/`: `noise.mjs`, `biome.mjs`, `tiles.mjs` (Kachel-Ids, Begehbarkeit), `village.mjs` (Dörfer je Region, Ids, Überschreibungen), `generator.mjs` (Chunks), `world.mjs` (Cache für Chunks und Dörfer, Kachelzugriff), `character.mjs` (Aussehen aus Grafikschichten).
 - `app/js/render/`: `camera.mjs` (Zoomstufen, Verschieben; rein), `renderer.mjs` (Canvas).
-- `app/js/sim/`: NPC-Logik, rein und testbar (später im Web Worker): `residents.mjs` (Bewohner, feste Eigenschaften, Überschreibungen), `path.mjs` (A*), `brain.mjs` (Bedürfnisse, Utility, Ziele, Log), `simulation.mjs` (Schritte, Live-Bereich, Spielstand).
+- `app/js/sim/`: NPC-Logik, rein und testbar (später im Web Worker): `residents.mjs` (Bewohner, feste Eigenschaften, Überschreibungen), `path.mjs` (A*), `brain.mjs` (Bedürfnisse, Utility, Ziele, Log), `simulation.mjs` (Schritte, Live-Bereich, Spielstand), `describe.mjs` (Texte der Detailansicht).
 - `app/js/main.mjs`: Vue-App, Bedienung, Takt (4 Schritte/s) und weiche Darstellung.
 - `app/config/`: `world.json` (Startwert), `villages.json` (je Dorf-Id, Format in `docs/konzept/01-welt.md`), `npcs.json` (je NPC-Id, Format in `docs/konzept/03-npcs.md`). **Hier landen die Änderungswünsche des Nutzers**, wo immer möglich.
 - `app/assets/`: Kenney-Kachelsätze (CC0) + `tiles.json` (Katalog: Zellen und Durchschnittsfarbe).
