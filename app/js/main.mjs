@@ -29,6 +29,7 @@ async function loadJson(url) {
 
 const App = {
   template: /*html*/ `
+    <div class="status-shade" aria-hidden="true"></div>
     <canvas ref="canvas" class="world" aria-label="Spielwelt"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
     <div class="ui">

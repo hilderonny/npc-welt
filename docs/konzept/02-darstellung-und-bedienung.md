@@ -2,6 +2,7 @@
 
 ## Layout
 - Hochformat, Smartphone und Tablet zuerst. Die Welt (Canvas) füllt immer den ganzen Bildschirm; die Bedienung liegt in einer zentrierten Spalte (max. 480 px). Auf dem PC füllt die Welt die volle Breite.
+- Statusleiste (iPhone): Die Welt beginnt unterhalb von `env(safe-area-inset-top)`, dahinter liegt ein Pergament-Streifen (`.status-shade`); `apple-mobile-web-app-status-bar-style` = `default`, `theme-color` = Pergament. Grund: iOS legt in der Home-Bildschirm-PWA eine Unschärfe über Inhalte hinter der Statusleiste.
 - Kopfleiste: Titel, Zoomstufe, Position, Dorfname, verfolgter NPC, Menü (Export/Import). Gestaltung: Pergament-Thema, siehe [06](06-grafik.md).
 
 ## Bewegen und Zoomen

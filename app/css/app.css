@@ -32,6 +32,14 @@ body {
   background: var(--bg);
   overscroll-behavior: none;
 }
+.status-shade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: var(--paper);
+}
 .loading {
   padding: 16px;
   color: var(--paper);
@@ -51,11 +59,14 @@ body {
     inset 0 0 0 2px var(--shine),
     inset 0 0 0 4px var(--frame-light);
 }
+/* Welt beginnt unter der Statusleiste: sonst legt iOS (PWA vom Home-Bildschirm) eine Unschärfe
+   über die bunte Karte hinter der Statusleiste */
 .world {
   position: fixed;
-  inset: 0;
+  top: env(safe-area-inset-top);
+  left: 0;
   width: 100vw;
-  height: 100dvh;
+  height: calc(100dvh - env(safe-area-inset-top));
   touch-action: none;
   image-rendering: pixelated;
   cursor: grab;
