@@ -210,7 +210,7 @@ export class Renderer {
         ctx.stroke();
       }
     }
-    this.ctx.font = 'bold 13px system-ui, sans-serif';
+    this.ctx.font = '18px VT323, monospace';
     this.ctx.textAlign = 'center';
     for (const site of this.visibleVillages(v)) {
       const p = toScreen(cam, site.x + 0.5, site.y - VILLAGE_RADIUS - 1, this.width, this.height);

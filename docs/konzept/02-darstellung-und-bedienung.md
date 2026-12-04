@@ -2,7 +2,7 @@
 
 ## Layout
 - Hochformat, Smartphone und Tablet zuerst. Die Welt (Canvas) füllt immer den ganzen Bildschirm; die Bedienung liegt in einer zentrierten Spalte (max. 480 px). Auf dem PC füllt die Welt die volle Breite.
-- Kopfleiste: Titel, Zoomstufe, Position, Menü (Export/Import).
+- Kopfleiste: Titel, Zoomstufe, Position, Dorfname, verfolgter NPC, Menü (Export/Import). Gestaltung: Pergament-Thema, siehe [06](06-grafik.md).
 
 ## Bewegen und Zoomen
 - Verschieben per Wischen (Zeigerereignisse, `touch-action: none`), wie bei Kartenanwendungen.

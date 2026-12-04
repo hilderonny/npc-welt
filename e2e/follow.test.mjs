@@ -31,7 +31,7 @@ test('NPC antippen: Kamera folgt, Antippen daneben gibt frei', async () => {
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(200); // nächstes Bild: Kamera nachgeführt
     const follow = page.locator('[data-test="follow"]');
-    assert.match(await follow.textContent(), /Folgt: \S+/);
+    assert.match(await follow.textContent(), /Folgt:\s*\S+/);
     // Der NPC steht in der Bildschirmmitte
     const centered = await page.evaluate(() => {
       const vm = document.querySelector('#app')._vnode.component.proxy;

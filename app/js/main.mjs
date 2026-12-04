@@ -34,9 +34,9 @@ const App = {
     <div class="ui">
       <header class="bar">
         <strong>NPC-Welt</strong>
-        <span class="info" data-test="position">{{ levelLabel }} · {{ Math.round(cam.x) }} / {{ Math.round(cam.y) }}</span>
+        <span class="info" data-test="position" :title="levelLabel">{{ levelLabel }}<br />{{ Math.round(cam.x) }} / {{ Math.round(cam.y) }}</span>
         <span v-if="village" class="info" data-test="village" :title="village.id">{{ village.name }}</span>
-        <span v-if="followName" class="info follow" data-test="follow" role="status">Folgt: {{ followName }}</span>
+        <span v-if="followName" class="info follow" data-test="follow" role="status">Folgt:<br />{{ followName }}</span>
         <button type="button" @click="menu = !menu" :aria-expanded="menu">Menü</button>
       </header>
       <nav v-if="menu" class="menu">

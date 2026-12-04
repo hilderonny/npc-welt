@@ -37,4 +37,5 @@ Veröffentlichung: GitHub Actions lädt `app/` auf GitHub Pages (Branch `main`, 
 ## Grafik und Lizenzen
 
 - Code: [0BSD](LICENSE)
+- Schrift: [VT323](https://fonts.google.com/specimen/VT323) von Peter Hull, SIL Open Font License 1.1 (`app/assets/fonts/`)
 - Grafiken: [Kenney](https://kenney.nl) – *Roguelike Characters* und *Roguelike/RPG Pack*, beide **CC0** (`app/assets/kenney/`). Namensnennung nicht nötig, aber gern gesehen: Danke, Kenney!

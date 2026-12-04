@@ -2,12 +2,24 @@
 :root {
   --ui-width: 480px;
   --bg: #1b2a33;
-  --panel: rgb(20 28 34 / 88%);
-  --text: #f2f2ea;
-  --accent: #f2c14e;
-  --error: #ff8a80;
-  font-family: system-ui, sans-serif;
-  color: var(--text);
+  /* Pergament-Thema (Entscheidung 04.12.2026): hell, Pixelrahmen, Schrift VT323 */
+  --paper: #f4e6c4;
+  --paper-dark: #e8d3a2;
+  --ink: #3b2a1a;
+  --ink-soft: #7a5c3a;
+  --frame: #5a3a22;
+  --frame-light: #d8bf8c;
+  --shine: #fff6dc;
+  --accent: #d9822b;
+  --error: #a3261b;
+  font-family: 'VT323', ui-monospace, monospace;
+  font-size: 20px;
+  color: var(--ink);
+}
+@font-face {
+  font-family: 'VT323';
+  src: url('../assets/fonts/vt323.woff2') format('woff2');
+  font-display: swap;
 }
 * {
   box-sizing: border-box;
@@ -22,6 +34,22 @@ body {
 }
 .loading {
   padding: 16px;
+  color: var(--paper);
+}
+/* Pixelrahmen mit abgestuften Ecken: vier Schatten außen, Zierlinie innen */
+.bar,
+.menu,
+.message,
+.detail {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 -4px 0 0 var(--frame),
+    0 4px 0 0 var(--frame),
+    -4px 0 0 0 var(--frame),
+    4px 0 0 0 var(--frame),
+    inset 0 0 0 2px var(--shine),
+    inset 0 0 0 4px var(--frame-light);
 }
 .world {
   position: fixed;
@@ -46,49 +74,71 @@ body {
 .bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--panel);
+  gap: 10px;
+  margin-top: 12px;
+  padding: 6px 12px;
+}
+.bar strong {
+  font-weight: normal;
+  font-size: 1.15rem;
 }
 .bar .info {
-  flex: 1;
-  font-size: 0.85rem;
-  opacity: 0.85;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-soft);
+}
+.bar .follow {
+  color: var(--ink);
 }
 button,
 .button {
   font: inherit;
-  color: var(--text);
-  background: #33444f;
-  border: 1px solid #56707f;
-  border-radius: 6px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper-dark);
+  border: 0;
+  border-radius: 0;
+  margin: 2px;
   padding: 6px 12px;
   cursor: pointer;
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    inset 0 -2px 0 var(--frame-light);
+}
+button:active:not(:disabled) {
+  background: var(--frame-light);
+  box-shadow:
+    0 -2px 0 var(--frame),
+    0 2px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame),
+    inset 0 2px 0 var(--frame-light);
 }
 button:disabled {
-  opacity: 0.4;
+  opacity: 0.5;
   cursor: default;
 }
 button:focus-visible,
 .button:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px dashed var(--accent);
+  outline-offset: 4px;
 }
 .menu {
   display: grid;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--panel);
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
 }
 .message {
-  margin: 6px 0 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--panel);
+  margin: 12px 0 0;
+  padding: 6px 12px;
 }
 .message.error {
   color: var(--error);
@@ -100,14 +150,16 @@ button:focus-visible,
   display: grid;
   gap: 8px;
 }
+.zoom {
+  gap: 12px;
+}
 .zoom button {
   width: 48px;
   height: 48px;
-  font-size: 1.5rem;
-  line-height: 1;
+  font-size: 1.8rem;
 }
 .zoom.raised {
-  bottom: calc(50dvh + 12px);
+  bottom: calc(50dvh + 16px);
 }
 /* Detailansicht in der unteren Bildschirmhälfte, Welt bleibt oben sichtbar */
 .detail {
@@ -118,10 +170,8 @@ button:focus-visible,
   height: 50dvh;
   display: flex;
   flex-direction: column;
-  padding: 10px 12px env(safe-area-inset-bottom);
-  border-radius: 12px 12px 0 0;
-  background: var(--panel);
-  backdrop-filter: blur(4px);
+  margin: 0 4px 4px;
+  padding: 12px 14px calc(8px + env(safe-area-inset-bottom));
 }
 .detail-head {
   display: flex;
@@ -131,31 +181,34 @@ button:focus-visible,
 .portrait {
   width: 64px;
   height: 40px;
+  margin: 2px;
   image-rendering: pixelated;
-  background: #2b3a44;
-  border-radius: 6px;
+  background: var(--paper-dark);
+  box-shadow: 0 0 0 2px var(--frame);
 }
 .detail-title {
   flex: 1;
   display: grid;
-  gap: 2px;
-  font-size: 0.9rem;
+  line-height: 1;
+}
+.detail-title strong {
+  font-weight: normal;
+  font-size: 1.4rem;
 }
 .muted {
-  opacity: 0.65;
-  font-size: 0.75rem;
+  color: var(--ink-soft);
 }
 .close {
   width: 40px;
   height: 40px;
   padding: 0;
-  font-size: 1.4rem;
+  font-size: 1.6rem;
 }
 .detail-body {
   flex: 1;
   overflow-y: auto;
-  margin-top: 8px;
-  font-size: 0.85rem;
+  margin-top: 10px;
+  line-height: 1.05;
 }
 .needs {
   list-style: none;
@@ -166,23 +219,24 @@ button:focus-visible,
 }
 .needs li {
   display: grid;
-  grid-template-columns: 6.5em 1fr 4em;
+  grid-template-columns: 5.5em 1fr 3.5em;
   align-items: center;
   gap: 8px;
 }
 .bar-track {
-  height: 8px;
-  border-radius: 4px;
-  background: #33444f;
-  overflow: hidden;
+  height: 10px;
+  margin: 0 2px;
+  background: var(--frame-light);
+  box-shadow: 0 0 0 2px var(--frame);
 }
+/* segmentierte Füllung wie in Pixel-RPGs */
 .bar-fill {
   display: block;
   height: 100%;
-  background: #8cc334;
+  background: repeating-linear-gradient(90deg, #6aa84f 0 6px, #4f8a3a 6px 8px);
 }
 .bar-fill.high {
-  background: var(--accent);
+  background: repeating-linear-gradient(90deg, #d9822b 0 6px, #b4641c 6px 8px);
 }
 .need-value {
   text-align: right;
@@ -191,13 +245,15 @@ button:focus-visible,
 .traits {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin: 8px 0;
-  opacity: 0.85;
+  gap: 2px 14px;
+  margin: 10px 0;
+  color: var(--ink-soft);
 }
 .detail h2 {
-  font-size: 0.85rem;
-  margin: 8px 0 4px;
+  font-size: 1.1rem;
+  font-weight: normal;
+  margin: 10px 0 4px;
+  border-bottom: 2px dashed var(--frame-light);
 }
 .log {
   list-style: none;
@@ -208,9 +264,9 @@ button:focus-visible,
 }
 .log li {
   display: grid;
-  grid-template-columns: 3.5em 1fr;
+  grid-template-columns: 2.8em 1fr;
 }
 .log .tick {
-  opacity: 0.55;
+  color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }

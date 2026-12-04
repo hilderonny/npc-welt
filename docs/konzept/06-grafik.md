@@ -37,5 +37,10 @@ Offen für später: Haare und Bärte als getrennte Schichten führen; passende F
 ## Porträt
 Kopf des zusammengesetzten Sprites (oberer Teil der 16×16-Zelle), doppelt vergrößert, ohne Glättung.
 
+## Bedienoberfläche: Pergament-Thema (Entscheidung 04.12.2026)
+- Kopfleiste, Menü, Meldungen, Detailansicht und Knöpfe im Stil von RPG-Dialogfenstern: helles Pergament (`--paper`), dunkelbrauner 4-px-Pixelrahmen mit abgestuften Ecken, innen helle Zierlinie (alles per `box-shadow`, keine Bilder). Balken segmentiert, ab 70 % orange.
+- Schrift **VT323** (`app/assets/fonts/vt323.woff2`, SIL Open Font License 1.1, `LICENSE-vt323.txt`), Grundgröße 20 px; auch für Dorfnamen in der Chunkübersicht.
+- Farben als CSS-Variablen in `app/css/app.css`; Status nie nur per Farbe (Prozentzahl, „!“).
+
 ## Eigene Kacheln
 Nur wenn der Kenney-Satz etwas nicht hat. Stil und Palette des Satzes übernehmen, 16×16, eigene Datei `app/assets/custom.png`, Eintrag in diesem Dokument mit Zweck.
