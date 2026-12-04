@@ -4,7 +4,7 @@ Jede Stufe ist in sich lauffähig und getestet. Häkchen setzen, wenn erledigt.
 
 - [x] **0 Grundgerüst** – PWA, Welt aus Startwert mit Biomen, Wischen, drei Zoomstufen, Figuren aus Schichten (Platzhalter), Spielstand in IndexedDB, Export/Import, Tests, GitHub Pages
 - [x] **1 Ortschaften** – Dörfer deterministisch platzieren, Gebäude/Wege/Brunnen/Felder aus dem Kenney-Satz, stabile Ids, globale Ansicht zeigt Dörfer, Konfigurations-Überschreibungen für Dörfer
-- [ ] **2 NPC-Grundlage** – Bewohner je Dorf (Name, Aussehen, Persönlichkeit, Zuhause, Fähigkeiten), Simulationsschleife mit Live-Bereich und Einfrieren, Wegfindung auf Kacheln, Bedürfnisse (essen, trinken, schlafen), Utility-Entscheidung, Spielstand inkl. NPC-Zustand und Zufallszuständen
+- [x] **2 NPC-Grundlage** – Bewohner je Dorf (Name, Aussehen, Persönlichkeit, Zuhause, Fähigkeiten), Simulationsschleife mit Live-Bereich und Einfrieren, Wegfindung auf Kacheln, Bedürfnisse (essen, trinken, schlafen), Utility-Entscheidung, Spielstand inkl. NPC-Zustand und Zufallszuständen
 - [ ] **3 Beobachten** – NPC antippen, Detailansicht mit Log, Denkblase „…“, Chunkübersicht zeigt NPCs als Punkte
 - [ ] **4 Sprechen** – Ereignisse durch die Welt mit Reichweite und Lautstärke, Sprechakte und deutsche Vorlagen, Dialogleiste mit Porträt, Lautsprecherblase, Lärm
 - [ ] **5 Gedächtnis und Lernen** – Kurz-/Langzeitgedächtnis, Wiedererkennen, Konsolidierung im Schlaf, Gewichte je Regel, Beziehungen

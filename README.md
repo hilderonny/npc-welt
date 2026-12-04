@@ -8,7 +8,7 @@ Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki
 
 ## Stand
 
-Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste), Verschieben per Wischen, drei Zoomstufen, Platzhalterfiguren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Die NPC-Simulation folgt, siehe [docs/fahrplan.md](docs/fahrplan.md).
+Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste) und Bewohnern, die nach Durst, Hunger und Müdigkeit selbst entscheiden (Brunnen, Essen und Schlafen zu Hause, Feldarbeit, Umhergehen), Verschieben per Wischen, drei Zoomstufen, Figuren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Antippen, Gedächtnis, Sprechen und Lernen folgen, siehe [docs/fahrplan.md](docs/fahrplan.md).
 
 ## Starten
 
