@@ -20,3 +20,18 @@ test('sichtbarer Bereich umfasst den Bildschirm', () => {
   const v = visibleTiles(createCamera(0, 0, 0), 320, 640);
   assert.deepEqual(v, { x0: -5, y0: -10, x1: 5, y1: 10 });
 });
+
+test('Bildschirmpunkt → Kachel und Figur antippen', async () => {
+  const { toScreen, toWorld, pickFigure } = await import('../app/js/render/camera.mjs');
+  const cam = createCamera(10.5, -4, 0);
+  const p = toScreen(cam, 12, 3, 390, 844);
+  const w = toWorld(cam, p.x, p.y, 390, 844);
+  assert.ok(Math.abs(w.x - 12) < 1e-9 && Math.abs(w.y - 3) < 1e-9);
+  const figures = [
+    { id: 'a', x: 5, y: 5 },
+    { id: 'b', x: 5.8, y: 5 },
+  ];
+  assert.equal(pickFigure(figures, 5.3, 5.5).id, 'a');
+  assert.equal(pickFigure(figures, 6.6, 5.5).id, 'b');
+  assert.equal(pickFigure(figures, 9, 9), null);
+});

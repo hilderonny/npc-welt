@@ -46,3 +46,23 @@ export function toScreen(cam, x, y, widthPx, heightPx) {
   const s = pxPerTile(cam);
   return { x: (x - cam.x) * s + widthPx / 2, y: (y - cam.y) * s + heightPx / 2 };
 }
+
+// Kachel-Koordinate eines Bildschirmpunkts (Umkehrung von toScreen)
+export function toWorld(cam, sx, sy, widthPx, heightPx) {
+  const s = pxPerTile(cam);
+  return { x: (sx - widthPx / 2) / s + cam.x, y: (sy - heightPx / 2) / s + cam.y };
+}
+
+// Figur unter einem Weltpunkt (Figur belegt [x, x+1) × [y, y+1), etwas Spielraum für Finger);
+// bei mehreren die mit der nächsten Mitte
+export function pickFigure(figures, wx, wy, slack = 0.25) {
+  let best = null;
+  let bestD = Infinity;
+  for (const f of figures) {
+    if (wx < f.x - slack || wx >= f.x + 1 + slack || wy < f.y - slack || wy >= f.y + 1 + slack)
+      continue;
+    const d = (f.x + 0.5 - wx) ** 2 + (f.y + 0.5 - wy) ** 2;
+    if (d < bestD) [best, bestD] = [f, d];
+  }
+  return best;
+}

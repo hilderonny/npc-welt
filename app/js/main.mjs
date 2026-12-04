@@ -3,12 +3,14 @@ import { World } from './world/world.mjs';
 import { appearanceFromSeed } from './world/character.mjs';
 import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
 import { WALK_TICKS } from './sim/brain.mjs';
-import { ZOOM_LEVELS, createCamera, pan, zoom } from './render/camera.mjs';
+import { ZOOM_LEVELS, createCamera, pan, pickFigure, toWorld, zoom } from './render/camera.mjs';
 import { Renderer, loadImage } from './render/renderer.mjs';
 import { createSave, parseSave, serializeSave } from './core/savegame.mjs';
 import { loadCurrent, saveCurrent } from './core/storage.mjs';
 
 const { createApp, markRaw } = Vue;
+
+const TAP_SLOP = 8; // CSS-Pixel: darunter gilt eine Berührung als Antippen
 
 async function loadJson(url) {
   const res = await fetch(url);
@@ -25,6 +27,7 @@ const App = {
         <strong>NPC-Welt</strong>
         <span class="info" data-test="position">{{ levelLabel }} · {{ Math.round(cam.x) }} / {{ Math.round(cam.y) }}</span>
         <span v-if="village" class="info" data-test="village" :title="village.id">{{ village.name }}</span>
+        <span v-if="followName" class="info follow" data-test="follow" role="status">Folgt: {{ followName }}</span>
         <button type="button" @click="menu = !menu" :aria-expanded="menu">Menü</button>
       </header>
       <nav v-if="menu" class="menu">
@@ -49,6 +52,8 @@ const App = {
       error: '',
       seed: 0,
       ready: 0,
+      follow: null, // Id des NPC, dem die Kamera folgt
+      followName: '',
     };
   },
   computed: {
@@ -93,6 +98,8 @@ const App = {
     start(save, assets = this.assets, fresh = false) {
       this.assets = assets;
       this.seed = save.seed;
+      this.follow = null;
+      this.followName = '';
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
       this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
       this.sim = markRaw(
@@ -132,10 +139,19 @@ const App = {
             this.persist();
           }
         }
+        const figures = this.figures(acc / TICK_MS);
+        this.lastFigures = figures;
+        // Kamera folgt dem angetippten NPC (auch wenn er im Haus ist: dann an der Tür)
+        const followed = this.follow && figures.find((f) => f.id === this.follow);
+        if (followed && (followed.x + 0.5 !== this.cam.x || followed.y + 0.5 !== this.cam.y)) {
+          this.cam = { ...this.cam, x: followed.x + 0.5, y: followed.y + 0.5 };
+          this.dirty = true;
+        }
         // Normalansicht jedes Bild (Bewegung), sonst nur nach Änderungen
         if (this.cam.level === 0 || this.dirty) {
           this.dirty = false;
-          this.renderer.draw(this.cam, this.cam.level === 0 ? this.figures(acc / TICK_MS) : []);
+          const visible = figures.filter((f) => !f.inside);
+          this.renderer.draw(this.cam, this.cam.level === 0 ? visible : []);
         }
         requestAnimationFrame(frame);
       };
@@ -145,7 +161,6 @@ const App = {
     figures(frac) {
       const list = [];
       for (const { person, state } of this.sim.npcs()) {
-        if (state.inside) continue;
         // Bewegung verteilt sich weich über WALK_TICKS Schritte
         const m = this.sim.moves.get(person.id);
         const t = m ? Math.min(1, (this.sim.tick - m.tick + frac) / WALK_TICKS) : 1;
@@ -157,7 +172,14 @@ const App = {
           look = appearanceFromSeed(person.lookSeed, this.tiles.characterLayers);
           this.looks.set(person.id, look);
         }
-        list.push({ x: px, y: py, look });
+        list.push({
+          id: person.id,
+          x: px,
+          y: py,
+          look,
+          inside: state.inside,
+          selected: person.id === this.follow,
+        });
       }
       return list;
     },
@@ -171,19 +193,54 @@ const App = {
       this.dirty = true;
       this.persist();
     },
+    // Antippen (kaum bewegt) wählt einen NPC oder gibt ihn frei; Wischen verschiebt
     down(e) {
-      this.drag = { x: e.clientX, y: e.clientY };
+      this.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
       e.target.setPointerCapture?.(e.pointerId);
     },
     move(e) {
-      if (!this.drag) return;
-      this.cam = pan(this.cam, e.clientX - this.drag.x, e.clientY - this.drag.y);
+      const d = this.drag;
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < TAP_SLOP) return;
+      if (!d.moved) {
+        d.moved = true;
+        this.setFollow(null); // Verschieben löst die Verfolgung
+      }
+      this.cam = pan(this.cam, e.clientX - d.x, e.clientY - d.y);
       this.dirty = true;
-      this.drag = { x: e.clientX, y: e.clientY };
+      d.x = e.clientX;
+      d.y = e.clientY;
     },
-    up() {
-      if (this.drag) this.persist();
+    up(e) {
+      const d = this.drag;
       this.drag = null;
+      if (!d) return;
+      if (!d.moved && e.type === 'pointerup') this.tap(e);
+      this.persist();
+    },
+    tap(e) {
+      const rect = this.$refs.canvas.getBoundingClientRect();
+      const w = toWorld(
+        this.cam,
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+        rect.width,
+        rect.height,
+      );
+      const hit =
+        this.cam.level === 0
+          ? pickFigure(
+              (this.lastFigures || []).filter((f) => !f.inside),
+              w.x,
+              w.y,
+            )
+          : null;
+      this.setFollow(hit ? hit.id : null);
+    },
+    setFollow(id) {
+      this.follow = id;
+      this.followName = id ? this.sim.people.get(id)?.name || '' : '';
+      this.dirty = true;
     },
     currentSave() {
       return createSave({ seed: this.seed, camera: { ...this.cam }, ...this.sim.toSave() });
