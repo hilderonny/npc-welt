@@ -1,6 +1,6 @@
 // Automatisch erzeugt von scripts/gen-sw.mjs – nicht von Hand ändern.
 // Hält alle Dateien der App vorrätig (offline nutzbar). Spielstände liegen in IndexedDB, nicht hier.
-const CACHE = 'npc-welt-34fc110e516d';
+const CACHE = 'npc-welt-fa905a88bb40';
 const FILES = [
   "./",
   "./assets/kenney/LICENSE-roguelike-characters.txt",
@@ -22,6 +22,7 @@ const FILES = [
   "./js/render/camera.mjs",
   "./js/render/renderer.mjs",
   "./js/sim/brain.mjs",
+  "./js/sim/describe.mjs",
   "./js/sim/path.mjs",
   "./js/sim/residents.mjs",
   "./js/sim/simulation.mjs",

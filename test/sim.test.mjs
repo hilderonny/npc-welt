@@ -111,3 +111,31 @@ test('entfernte NPCs fallen beim Laden aus dem Spielstand', () => {
   assert.ok(!c.toSave().npcs.some((n) => n.id === gone));
   assert.equal(c.toSave().npcs.length, saved.npcs.length - 1);
 });
+
+test('Detailansicht: Texte, Prozentwerte, Log neueste zuerst; Denkblase nach Entscheidung', async () => {
+  const { describeNpc, activityText } = await import('../app/js/sim/describe.mjs');
+  const { sim, live } = setup();
+  for (let i = 0; i < 300; i++) sim.step(live);
+  const { person, state } = [...sim.npcs()].find((n) => n.state.log.length > 2);
+  const d = describeNpc(person, state, { villageName: 'Testdorf', logLimit: 2 });
+  assert.equal(d.name, person.name);
+  assert.deepEqual(
+    d.needs.map((n) => n.label),
+    ['Durst', 'Hunger', 'Müdigkeit'],
+  );
+  for (const n of d.needs) assert.ok(n.percent >= 0 && n.percent <= 100);
+  assert.equal(d.traits.length, 4);
+  assert.equal(d.log.length, 2);
+  assert.ok(d.log[0].t >= d.log[1].t);
+  assert.equal(typeof activityText(state), 'string');
+  assert.equal(activityText({ ...state, goal: null, wait: 0, inside: false }), 'Überlegt');
+  // Denkblase: direkt nach einem neuen Ziel
+  const s2 = setup();
+  s2.sim.step(s2.live);
+  const thinking = [...s2.sim.npcs()].filter((n) => s2.sim.isThinking(n.person.id));
+  assert.ok(thinking.length > 0);
+  for (let i = 0; i < 10; i++) s2.sim.step(far(s2.v));
+  assert.ok(!s2.sim.isThinking(thinking[0].person.id));
+});
+
+const far = (v) => liveArea(v.x + 100000, v.y);

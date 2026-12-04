@@ -255,4 +255,4 @@ export function step(person, state, ctx) {
   if (act(state, ctx)) finish(state, ctx);
 }
 
-const NEED_LABEL = { thirst: 'Durst', hunger: 'Hunger', fatigue: 'Müdigkeit' };
+export const NEED_LABEL = { thirst: 'Durst', hunger: 'Hunger', fatigue: 'Müdigkeit' };

@@ -8,7 +8,7 @@ Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki
 
 ## Stand
 
-Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste) und Bewohnern, die nach Durst, Hunger und Müdigkeit selbst entscheiden (Brunnen, Essen und Schlafen zu Hause, Feldarbeit, Umhergehen), Verschieben per Wischen, drei Zoomstufen, Figuren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Antippen, Gedächtnis, Sprechen und Lernen folgen, siehe [docs/fahrplan.md](docs/fahrplan.md).
+Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste) und Bewohnern, die nach Durst, Hunger und Müdigkeit selbst entscheiden (Brunnen, Essen und Schlafen zu Hause, Feldarbeit, Umhergehen), NPC antippen: Kamera folgt, Detailansicht mit Bedürfnissen und Gedankenprotokoll in der unteren Bildschirmhälfte, Denkblase, Punkte in der Chunkübersicht; Verschieben per Wischen, drei Zoomstufen, Figuren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Sprechen, Gedächtnis und Lernen folgen, siehe [docs/fahrplan.md](docs/fahrplan.md).
 
 ## Starten
 
