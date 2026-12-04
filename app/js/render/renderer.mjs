@@ -82,11 +82,27 @@ export class Renderer {
     for (const f of figures) {
       const p = toScreen(cam, f.x, f.y, this.width, this.height);
       if (p.x < -s || p.y < -s || p.x > this.width || p.y > this.height) continue;
+      if (f.selected) this.marker(p.x, p.y, s);
       for (const layer of LAYER_ORDER) {
         if (f.look[layer])
           this.sprite(this.characters, f.look[layer], Math.floor(p.x), Math.floor(p.y), s);
       }
     }
+  }
+
+  // Auswahlring unter den Füßen (Form, nicht nur Farbe)
+  marker(x, y, s) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.ellipse(x + s / 2, y + s * 0.92, s * 0.42, s * 0.16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(20, 30, 40, 0.8)';
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
   }
 
   chunkCanvas(cx, cy) {
