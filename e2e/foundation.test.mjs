@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { startApp } from './helpers.mjs';
+
+test('Welt wird angezeigt, Zoomen und Verschieben funktionieren', async () => {
+  const app = await startApp();
+  const { page } = app;
+  try {
+    const position = page.locator('[data-test="position"]');
+    assert.match(await position.textContent(), /Normal/);
+    const before = await position.textContent();
+    await page.mouse.move(200, 400);
+    await page.mouse.down();
+    await page.mouse.move(40, 400, { steps: 5 });
+    await page.mouse.up();
+    assert.notEqual(await position.textContent(), before);
+    await page.click('button[aria-label="Weiter weg"]');
+    assert.match(await position.textContent(), /Chunkübersicht/);
+    await page.click('button[aria-label="Weiter weg"]');
+    assert.match(await position.textContent(), /Global/);
+    assert.ok(await page.locator('button[aria-label="Weiter weg"]').isDisabled());
+    await page.screenshot({ path: 'test-results/global.png' });
+    assert.deepEqual(app.errors, []);
+  } finally {
+    await app.close();
+  }
+});
+
+test('Spielstand wird exportiert und bleibt nach Neuladen erhalten', async () => {
+  const app = await startApp();
+  const { page } = app;
+  try {
+    await page.click('button[aria-label="Weiter weg"]');
+    await page.waitForTimeout(100);
+    await page.reload();
+    await page.waitForSelector('[data-test="position"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-test="position"]').textContent.includes('Chunk'),
+    );
+    await page.click('text=Menü');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('text=Spielstand exportieren'),
+    ]);
+    assert.match(download.suggestedFilename(), /\.npcwelt\.json$/);
+    const save = JSON.parse(await readFile(await download.path(), 'utf8'));
+    assert.equal(save.format, 'npc-welt-save');
+    assert.equal(save.camera.level, 1);
+    assert.deepEqual(app.errors, []);
+  } finally {
+    await app.close();
+  }
+});
