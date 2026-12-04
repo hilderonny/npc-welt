@@ -5,6 +5,7 @@ import { findPath } from './path.mjs';
 export const NEED_MAX = 10000;
 export const NEEDS = ['thirst', 'hunger', 'fatigue'];
 const LOG_MAX = 200;
+export const WALK_TICKS = 2; // Schritte je Kachel (bei 4 Schritten/s → 2 Kacheln/s)
 const MIN_GOAL_TICKS = 20; // vorher wird ein Ziel nicht abgebrochen
 const URGENT = 8500; // ab hier darf ein dringendes Bedürfnis unterbrechen
 
@@ -130,6 +131,7 @@ function startGoal(person, state, ctx) {
     tx: target.x,
     ty: target.y,
     path,
+    rest: 0,
     phase: 'walk',
     started: ctx.tick,
     until: 0,
@@ -238,12 +240,16 @@ export function step(person, state, ctx) {
       arrive(person, state, ctx);
       return;
     }
+    if (goal.rest > 0) {
+      goal.rest--; // Laufgeschwindigkeit: eine Kachel je WALK_TICKS Schritte
+      return;
+    }
     const [nx, ny] = goal.path[0];
     if (!ctx.canEnter(nx, ny)) return; // Rand des Live-Bereichs: warten
     goal.path.shift();
     state.x = nx;
     state.y = ny;
-    if (!goal.path.length) arrive(person, state, ctx);
+    goal.rest = WALK_TICKS - 1;
     return;
   }
   if (act(state, ctx)) finish(state, ctx);

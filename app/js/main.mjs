@@ -2,6 +2,7 @@
 import { World } from './world/world.mjs';
 import { appearanceFromSeed } from './world/character.mjs';
 import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
+import { WALK_TICKS } from './sim/brain.mjs';
 import { ZOOM_LEVELS, createCamera, pan, zoom } from './render/camera.mjs';
 import { Renderer, loadImage } from './render/renderer.mjs';
 import { createSave, parseSave, serializeSave } from './core/savegame.mjs';
@@ -145,13 +146,18 @@ const App = {
       const list = [];
       for (const { person, state } of this.sim.npcs()) {
         if (state.inside) continue;
-        const [px, py] = this.sim.prev.get(person.id) || [state.x, state.y];
+        // Bewegung verteilt sich weich über WALK_TICKS Schritte
+        const m = this.sim.moves.get(person.id);
+        const t = m ? Math.min(1, (this.sim.tick - m.tick + frac) / WALK_TICKS) : 1;
+        const [px, py] = m
+          ? [m.fx + (state.x - m.fx) * t, m.fy + (state.y - m.fy) * t]
+          : [state.x, state.y];
         let look = this.looks.get(person.id);
         if (!look) {
           look = appearanceFromSeed(person.lookSeed, this.tiles.characterLayers);
           this.looks.set(person.id, look);
         }
-        list.push({ x: px + (state.x - px) * frac, y: py + (state.y - py) * frac, look });
+        list.push({ x: px, y: py, look });
       }
       return list;
     },

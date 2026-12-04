@@ -1,6 +1,6 @@
 # Simulation
 
-- **Feste Schrittweite** (Tick, `TICK_MS` = 250 ms, also 4 Schritte je Sekunde; ein Schritt = eine Kachel Laufweg); die Spielzeit zählt nur Ticks, keine Uhrzeit, **kein Tag-/Nachtzyklus**.
+- **Feste Schrittweite** (Tick, `TICK_MS` = 250 ms, also 4 Schritte je Sekunde; Laufen: eine Kachel je 2 Schritte (`WALK_TICKS`), also 2 Kacheln je Sekunde); die Spielzeit zählt nur Ticks, keine Uhrzeit, **kein Tag-/Nachtzyklus**.
 - **Pause**, wenn die App verborgen oder geschlossen ist (`visibilitychange`). Kein Hochrechnen beim Wiederkommen.
 - **Live-Bereich:** der Chunk unter der Bildschirmmitte und seine 8 Nachbarn. Nur NPCs darin werden simuliert.
 - **Außerhalb eingefroren:** NPCs außerhalb behalten ihren Zustand unverändert und machen weiter, sobald ihr Bereich wieder live ist. Ihre Bewegungen über den Rand hinaus führen sie in eingefrorene Bereiche, wo sie anhalten.

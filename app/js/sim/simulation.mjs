@@ -32,7 +32,7 @@ export class Simulation {
     this.states = new Map(); // Id → veränderlicher Zustand
     this.rngs = new Map();
     this.activeVillages = new Set();
-    this.prev = new Map(); // Position vor dem letzten Schritt (nur für weiche Darstellung)
+    this.moves = new Map(); // letzte Bewegung je NPC {fx, fy, tick} (nur für weiche Darstellung)
     const villageOf = (id) => id.split(':').slice(1, 3).map(Number);
     for (const s of saved?.npcs || []) {
       const [rx, ry] = villageOf(s.id);
@@ -83,14 +83,13 @@ export class Simulation {
     }
     const isFree = (x, y) => isWalkable(this.world.tile(x, y));
     const canEnter = (x, y) => live.has(chunkOfTile(x, y));
-    this.prev.clear();
     for (const id of [...this.states.keys()].sort()) {
       const state = this.states.get(id);
       if (!live.has(chunkOfTile(state.x, state.y))) continue;
       const person = this.people.get(id);
       const [, rx, ry] = person.village.split(':').map(Number);
       const village = this.world.village(rx, ry);
-      this.prev.set(id, [state.x, state.y]);
+      const [fx, fy] = [state.x, state.y];
       step(person, state, {
         tick: this.tickCount,
         rng: this.rngs.get(id),
@@ -100,6 +99,7 @@ export class Simulation {
         home: village.buildings.find((b) => b.id === person.home),
         fields: village.buildings.filter((b) => b.type === 'field'),
       });
+      if (state.x !== fx || state.y !== fy) this.moves.set(id, { fx, fy, tick: this.tickCount });
     }
   }
 

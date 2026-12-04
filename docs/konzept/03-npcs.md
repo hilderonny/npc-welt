@@ -24,7 +24,7 @@
 | Ausruhen | hier | 900 | 20–40 Schritte |
 
 - **Auswahl:** alle Kandidaten mit mindestens 60 % des besten Werts, gewichteter Zufall (eigener `Rng` je NPC). Ziele laufen bis zum Ende; Feldarbeit, Umhergehen, Ausruhen dürfen nach mindestens 20 Schritten abgebrochen werden, wenn ein Bedürfnis 85 % erreicht.
-- **Wege:** A* auf Kacheln (`path.mjs`), Gegenstände blockieren außer Feldpflanzen; Häuser betritt der NPC über den Platz vor der Tür. Kein Weg → Log-Eintrag, kurz warten.
+- **Wege:** 2 Kacheln je Sekunde, A* auf Kacheln (`path.mjs`), Gegenstände blockieren außer Feldpflanzen; Häuser betritt der NPC über den Platz vor der Tür. Kein Weg → Log-Eintrag, kurz warten.
 - **Log:** Abwägen mit allen Werten, Ankunft, Ergebnis; höchstens 200 Einträge je NPC.
 
 ## Überschreibungen (`app/config/npcs.json`)
