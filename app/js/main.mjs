@@ -1,7 +1,8 @@
 // Start: Konfiguration und Grafiken laden, Spielstand fortsetzen, Welt anzeigen.
 import { World } from './world/world.mjs';
 import { appearanceFromSeed } from './world/character.mjs';
-import { hash32 } from './core/rng.mjs';
+import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
+import { WALK_TICKS } from './sim/brain.mjs';
 import { ZOOM_LEVELS, createCamera, pan, zoom } from './render/camera.mjs';
 import { Renderer, loadImage } from './render/renderer.mjs';
 import { createSave, parseSave, serializeSave } from './core/savegame.mjs';
@@ -63,15 +64,18 @@ const App = {
   },
   async mounted() {
     try {
-      const [config, villages, tiles, terrainImage, characterImage] = await Promise.all([
-        loadJson('config/world.json'),
-        loadJson('config/villages.json'),
-        loadJson('assets/tiles.json'),
-        loadImage('assets/kenney/terrain.png'),
-        loadImage('assets/kenney/characters.png'),
-      ]);
+      const [config, villages, npcOverrides, tiles, terrainImage, characterImage] =
+        await Promise.all([
+          loadJson('config/world.json'),
+          loadJson('config/villages.json'),
+          loadJson('config/npcs.json'),
+          loadJson('assets/tiles.json'),
+          loadImage('assets/kenney/terrain.png'),
+          loadImage('assets/kenney/characters.png'),
+        ]);
       this.config = config;
       this.villages = villages;
+      this.npcOverrides = npcOverrides;
       this.tiles = tiles;
       const saved = await loadCurrent().catch(() => null);
       this.start(
@@ -91,49 +95,80 @@ const App = {
       this.seed = save.seed;
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
       this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
-      this.figures = markRaw(this.demoFigures());
+      this.sim = markRaw(
+        new Simulation(this.world, { saved: save, npcOverrides: this.npcOverrides }),
+      );
+      this.looks = new Map();
       this.cam = { ...save.camera };
       if (fresh) {
-        const p = this.figures[0] || { x: 0, y: 0 };
-        this.cam = createCamera(p.x, p.y, 0);
+        const v = this.world.nearestVillage(0, 0) || { x: 0, y: 0 };
+        this.cam = createCamera(v.x + 0.5, v.y + 3.5, 0);
       }
       this.ready++;
       this.resize();
+      this.loop();
     },
-    // Platzhalter bis zur Simulation: einige Figuren am Platz des Dorfs nahe dem Ursprung
-    demoFigures() {
+    // Dauerschleife: Simulationsschritte im festen Takt, Zeichnen mit weicher Bewegung
+    loop() {
+      if (this.looping) return;
+      this.looping = true;
+      let last = performance.now();
+      let acc = 0;
+      let sinceSave = 0;
+      const frame = (now) => {
+        const dt = Math.min(1000, now - last);
+        last = now;
+        if (!document.hidden && this.cam.level < 2) {
+          acc += dt;
+          sinceSave += dt;
+          const live = liveArea(this.cam.x, this.cam.y);
+          for (let n = 0; acc >= TICK_MS && n < 8; n++) {
+            this.sim.step(live);
+            acc -= TICK_MS;
+          }
+          acc = Math.min(acc, TICK_MS);
+          if (sinceSave > 10000) {
+            sinceSave = 0;
+            this.persist();
+          }
+        }
+        // Normalansicht jedes Bild (Bewegung), sonst nur nach Änderungen
+        if (this.cam.level === 0 || this.dirty) {
+          this.dirty = false;
+          this.renderer.draw(this.cam, this.cam.level === 0 ? this.figures(acc / TICK_MS) : []);
+        }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    },
+    // Sichtbare NPCs mit Zwischenposition (frac = Anteil des laufenden Schritts)
+    figures(frac) {
       const list = [];
-      const v = this.world.nearestVillage(0, 0);
-      const origin = this.world.findWalkable(v ? v.x + 2 : 0, v ? v.y + 2 : 0) || { x: 0, y: 0 };
-      for (let i = 0; i < (this.config.demoFigures || 0); i++) {
-        const p = this.world.findWalkable(
-          origin.x + (i % 3) * 2,
-          origin.y + Math.floor(i / 3) * 2,
-          8,
-        );
-        if (p)
-          list.push({
-            ...p,
-            look: appearanceFromSeed(hash32(this.seed, i), this.tiles.characterLayers),
-          });
+      for (const { person, state } of this.sim.npcs()) {
+        if (state.inside) continue;
+        // Bewegung verteilt sich weich über WALK_TICKS Schritte
+        const m = this.sim.moves.get(person.id);
+        const t = m ? Math.min(1, (this.sim.tick - m.tick + frac) / WALK_TICKS) : 1;
+        const [px, py] = m
+          ? [m.fx + (state.x - m.fx) * t, m.fy + (state.y - m.fy) * t]
+          : [state.x, state.y];
+        let look = this.looks.get(person.id);
+        if (!look) {
+          look = appearanceFromSeed(person.lookSeed, this.tiles.characterLayers);
+          this.looks.set(person.id, look);
+        }
+        list.push({ x: px, y: py, look });
       }
       return list;
     },
     resize() {
       const c = this.$refs.canvas;
       this.renderer.resize(c.clientWidth, c.clientHeight, window.devicePixelRatio || 1);
-      this.redraw();
-    },
-    redraw() {
-      if (this.frame) return;
-      this.frame = requestAnimationFrame(() => {
-        this.frame = 0;
-        this.renderer?.draw(this.cam, this.figures);
-      });
+      this.dirty = true;
     },
     setZoom(step) {
       this.cam = zoom(this.cam, step);
-      this.redraw();
+      this.dirty = true;
       this.persist();
     },
     down(e) {
@@ -143,15 +178,15 @@ const App = {
     move(e) {
       if (!this.drag) return;
       this.cam = pan(this.cam, e.clientX - this.drag.x, e.clientY - this.drag.y);
+      this.dirty = true;
       this.drag = { x: e.clientX, y: e.clientY };
-      this.redraw();
     },
     up() {
       if (this.drag) this.persist();
       this.drag = null;
     },
     currentSave() {
-      return createSave({ seed: this.seed, camera: { ...this.cam } });
+      return createSave({ seed: this.seed, camera: { ...this.cam }, ...this.sim.toSave() });
     },
     persist() {
       if (this.world) saveCurrent(this.currentSave()).catch(() => {});

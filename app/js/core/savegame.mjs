@@ -1,10 +1,13 @@
 // Spielstand: Export/Import als *.npcwelt.json. Enthält alles, um auf einem anderen Gerät exakt
 // an derselben Stelle weiterzumachen (Startwert, Simulationsschritt, Zufallszustände, Kamera, NPCs).
 export const FORMAT = 'npc-welt-save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n + 1
-export const MIGRATIONS = {};
+export const MIGRATIONS = {
+  // v1 kannte noch keine NPCs (Liste war immer leer)
+  1: (data) => ({ ...data, npcs: [] }),
+};
 
 export function createSave({
   seed,
@@ -22,6 +25,21 @@ export function serializeSave(save) {
 
 function fail(msg) {
   throw new Error(`Ungültiger Spielstand: ${msg}`);
+}
+
+const isInt = (v) => Number.isInteger(v);
+
+function checkNpc(n, i) {
+  const where = `NPC ${i + 1}`;
+  if (!n || typeof n.id !== 'string' || !/^npc:-?\d+:-?\d+:\d+$/.test(n.id)) fail(`${where}: Id`);
+  if (!isInt(n.x) || !isInt(n.y) || typeof n.inside !== 'boolean') fail(`${where}: Ort`);
+  if (!n.needs || !['thirst', 'hunger', 'fatigue'].every((k) => isInt(n.needs[k])))
+    fail(`${where}: Bedürfnisse`);
+  if (!Array.isArray(n.rng) || n.rng.length !== 4 || !n.rng.every(isInt)) fail(`${where}: Zufall`);
+  if (!Array.isArray(n.log) || typeof n.weights !== 'object' || !isInt(n.wait))
+    fail(`${where}: Daten`);
+  if (n.goal !== null && (typeof n.goal !== 'object' || !Array.isArray(n.goal.path)))
+    fail(`${where}: Ziel`);
 }
 
 // Strenge Prüfung; ältere Versionen werden migriert, neuere abgelehnt
@@ -44,6 +62,7 @@ export function parseSave(text) {
     fail('Kamera fehlt');
   }
   if (typeof data.rng !== 'object' || !Array.isArray(data.npcs)) fail('Simulationsdaten fehlen');
+  data.npcs.forEach(checkNpc);
   delete data.exportedAt;
   return data;
 }
