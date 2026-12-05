@@ -36,10 +36,10 @@ export function serve(port = Number(process.env.PORT) || 8080) {
       res.writeHead(404).end('Nicht gefunden');
     }
   });
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+  return new Promise((resolve) => server.listen(port, '0.0.0.0', () => resolve(server)));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const server = await serve();
-  console.log(`NPC-Welt läuft auf http://127.0.0.1:${server.address().port}/`);
+  console.log(`NPC-Welt läuft auf http://${server.address().address}:${server.address().port}/`);
 }
