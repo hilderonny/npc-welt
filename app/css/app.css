@@ -32,6 +32,10 @@ body {
   background: var(--bg);
   overscroll-behavior: none;
 }
+body {
+  position: sticky;
+  top: 0;
+}
 .loading {
   padding: 16px;
   color: var(--paper);
