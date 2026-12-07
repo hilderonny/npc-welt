@@ -95,7 +95,7 @@ test('Lärm: geglättet, eigenes Gespräch zählt nicht, Schwerpunkt', () => {
   const before = bystander.state.noise;
   run([], [bystander]);
   assert.ok(bystander.state.noise < before);
-  for (let i = 0; i < 40; i++) run([], [bystander]);
+  for (let i = 0; i < 100; i++) run([], [bystander]);
   assert.equal(bystander.state.noise, 0);
   assert.equal(bystander.state.noiseAt, null);
 });

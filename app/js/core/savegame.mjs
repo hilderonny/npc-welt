@@ -1,12 +1,26 @@
 // Spielstand: Export/Import als *.npcwelt.json. Enthält alles, um auf einem anderen Gerät exakt
 // an derselben Stelle weiterzumachen (Startwert, Simulationsschritt, Zufallszustände, Kamera, NPCs).
 export const FORMAT = 'npc-welt-save';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 // Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n + 1
 export const MIGRATIONS = {
   // v1 kannte noch keine NPCs (Liste war immer leer)
   1: (data) => ({ ...data, npcs: [] }),
+  // v3 (Stufe 4): Geselligkeit, Ruhebedarf, Lärm, Gehörtes, neue Handlungen
+  2: (data) => ({
+    ...data,
+    npcs: data.npcs.map((n) => ({
+      ...n,
+      needs: { ...n.needs, social: 0, quiet: 0 },
+      weights: { talk: 1000, reply: 1000, leave: 1000, hush: 1000, ...n.weights },
+      noise: 0,
+      noiseAt: null,
+      heard: [],
+      said: -100,
+      hushed: -100,
+    })),
+  }),
 };
 
 export function createSave({
@@ -28,13 +42,17 @@ function fail(msg) {
 }
 
 const isInt = (v) => Number.isInteger(v);
+const NEED_KEYS = ['thirst', 'hunger', 'fatigue', 'social', 'quiet'];
 
 function checkNpc(n, i) {
   const where = `NPC ${i + 1}`;
   if (!n || typeof n.id !== 'string' || !/^npc:-?\d+:-?\d+:\d+$/.test(n.id)) fail(`${where}: Id`);
   if (!isInt(n.x) || !isInt(n.y) || typeof n.inside !== 'boolean') fail(`${where}: Ort`);
-  if (!n.needs || !['thirst', 'hunger', 'fatigue'].every((k) => isInt(n.needs[k])))
-    fail(`${where}: Bedürfnisse`);
+  if (!n.needs || !NEED_KEYS.every((k) => isInt(n.needs[k]))) fail(`${where}: Bedürfnisse`);
+  if (!isInt(n.noise) || !Array.isArray(n.heard) || !isInt(n.said) || !isInt(n.hushed))
+    fail(`${where}: Sprechen`);
+  if (n.noiseAt !== null && !(Array.isArray(n.noiseAt) && n.noiseAt.every(isInt)))
+    fail(`${where}: Lärm`);
   if (!Array.isArray(n.rng) || n.rng.length !== 4 || !n.rng.every(isInt)) fail(`${where}: Zufall`);
   if (!Array.isArray(n.log) || typeof n.weights !== 'object' || !isInt(n.wait))
     fail(`${where}: Daten`);

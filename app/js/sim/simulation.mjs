@@ -5,10 +5,13 @@ import { Rng, hash32 } from '../core/rng.mjs';
 import { CHUNK_SIZE, isWalkable } from '../world/tiles.mjs';
 import { REGION_CHUNKS } from '../world/village.mjs';
 import { initialState, log, step } from './brain.mjs';
+import { deliver } from './events.mjs';
 import { residents } from './residents.mjs';
 
 export const TICK_MS = 250; // 4 Schritte je Sekunde
 const THINK_TICKS = 6; // so lange steht die Denkblase nach einer Entscheidung
+const SPEAK_TICKS = 8; // so lange steht die Lautsprecherblase nach einem Sprechakt
+const RECENT_MAX = 20; // so viele Sprechereignisse merkt sich die Anzeige
 
 const chunkKey = (cx, cy) => `${cx},${cy}`;
 const chunkOfTile = (x, y) => chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(y / CHUNK_SIZE));
@@ -25,8 +28,12 @@ export function liveArea(x, y) {
 
 export class Simulation {
   // saved: { tick, npcs } aus dem Spielstand; npcOverrides aus app/config/npcs.json
-  constructor(world, { saved = null, npcOverrides = {} } = {}) {
+  // talkiness: Gesprächigkeit in Prozent (app/config/world.json → speech.talkiness)
+  constructor(world, { saved = null, npcOverrides = {}, talkiness = 100 } = {}) {
     this.world = world;
+    this.talkiness = talkiness;
+    this.recentSpeech = []; // letzte Sprechereignisse (nur Anzeige, nicht im Spielstand)
+    this.spoke = new Map(); // Id → { tick, volume } des letzten Sprechakts (Lautsprecherblase)
     this.overrides = npcOverrides;
     this.tickCount = saved?.tick ?? 0;
     this.people = new Map(); // Id → feste Eigenschaften
@@ -85,9 +92,26 @@ export class Simulation {
     }
     const isFree = (x, y) => isWalkable(this.world.tile(x, y));
     const canEnter = (x, y) => live.has(chunkOfTile(x, y));
-    for (const id of [...this.states.keys()].sort()) {
+    const isLive = (state) => live.has(chunkOfTile(state.x, state.y));
+    const ids = [...this.states.keys()].sort();
+    const events = [];
+    const emit = (ev) => events.push({ ...ev, seq: events.length, tick: this.tickCount });
+    const peer = (id) => {
       const state = this.states.get(id);
-      if (!live.has(chunkOfTile(state.x, state.y))) continue;
+      return state && isLive(state) ? this.peerInfo(id, state) : null;
+    };
+    const nearby = (x, y, r) => {
+      const list = [];
+      for (const id of ids) {
+        const s = this.states.get(id);
+        if ((s.x - x) ** 2 + (s.y - y) ** 2 <= r * r && isLive(s)) list.push(this.peerInfo(id, s));
+      }
+      return list;
+    };
+    const nameOf = (id) => this.people.get(id)?.name || '?';
+    for (const id of ids) {
+      const state = this.states.get(id);
+      if (!isLive(state)) continue;
       const person = this.people.get(id);
       const [, rx, ry] = person.village.split(':').map(Number);
       const village = this.world.village(rx, ry);
@@ -100,10 +124,48 @@ export class Simulation {
         village,
         home: village.buildings.find((b) => b.id === person.home),
         fields: village.buildings.filter((b) => b.type === 'field'),
+        talkiness: this.talkiness,
+        emit,
+        peer,
+        nearby,
+        nameOf,
       });
       if (state.x !== fx || state.y !== fy) this.moves.set(id, { fx, fy, tick: this.tickCount });
       if (state.goal?.started === this.tickCount) this.thoughts.set(id, this.tickCount);
     }
+    // Ereignisse am Ende des Schritts zustellen (nur an NPCs im Live-Bereich)
+    const listeners = ids
+      .filter((id) => isLive(this.states.get(id)))
+      .map((id) => ({ ...this.peerInfo(id, this.states.get(id)), state: this.states.get(id) }));
+    deliver(events, listeners, { isFree, rngOf: (id) => this.rngs.get(id) });
+    for (const ev of events) {
+      this.spoke.set(ev.speaker, { tick: ev.tick, volume: ev.volume });
+      this.recentSpeech.push(ev);
+    }
+    if (this.recentSpeech.length > RECENT_MAX)
+      this.recentSpeech.splice(0, this.recentSpeech.length - RECENT_MAX);
+  }
+
+  // Was andere über einen NPC wahrnehmen können
+  peerInfo(id, state) {
+    const g = state.goal;
+    return {
+      id,
+      name: this.people.get(id).name,
+      x: state.x,
+      y: state.y,
+      inside: state.inside,
+      home: this.people.get(id).home,
+      asleep: g?.action === 'sleep' && g.phase === 'act',
+      talkingWith: g && (g.action === 'talk' || g.action === 'reply') ? g.partner : null,
+      partner: g && (g.action === 'talk' || g.action === 'reply') ? g.partner : null,
+    };
+  }
+
+  // Lautstärke des Sprechakts, falls der NPC gerade spricht (Lautsprecherblase), sonst 0
+  speaking(id, ticks = SPEAK_TICKS) {
+    const s = this.spoke.get(id);
+    return s && this.tickCount - s.tick < ticks ? s.volume : 0;
   }
 
   // Alles, was gezeichnet wird: feste Eigenschaften + Zustand

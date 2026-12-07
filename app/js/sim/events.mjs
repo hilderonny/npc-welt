@@ -83,7 +83,8 @@ export function deliver(events, listeners, { isFree, rngOf }) {
       }
     }
     const level = Math.min(NOISE_MAX, now);
-    s.noise += (level - s.noise) >> 2;
+    // schnell lauter, langsam leiser
+    s.noise += level > s.noise ? (level - s.noise) >> 1 : (level - s.noise) >> 3;
     if (now > 0) s.noiseAt = [Math.trunc(wx / now), Math.trunc(wy / now)];
     else if (s.noise < NOISE_LOCATE) s.noiseAt = null;
     if (!heard.length) continue;
