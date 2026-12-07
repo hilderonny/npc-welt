@@ -5,10 +5,17 @@ Umsetzungsplan für eine eigene Sitzung. Vorher lesen: `CLAUDE.md`, `docs/konzep
 ## Ziel
 NPCs sprechen miteinander – nur über **Ereignisse durch die Welt** –, mit deutschen Vorlagen je Sprechakt. Gesagtes erscheint in einer **Dialogleiste** und als **Lautsprecherblase**, Gesagtes und Gehörtes im Log. Sprechen erzeugt **Lärm**, Lärm stört Ruhe und Verstehen; NPCs reagieren darauf (weggehen, zur Ruhe mahnen, lauter reden, abwarten). Was davon hilft, lernen sie erst in Stufe 5 – jetzt nur feste Bewertungen.
 
-## Entscheidungen (vorläufig, vom Nutzer noch bestätigen lassen; sonst so umsetzen)
+## Entscheidungen (vom Nutzer bestätigt am 07.12.2026)
 1. **Themen** ohne Gedächtnis: Gruß, eigene Bedürfnisse („Ich hab Durst, ich geh zum Brunnen“), aktuelle Tätigkeit, Frage/Antwort dazu, Smalltalk über den Ort (Brunnen, Feld, Dorf), Abschied. Gespräche über Erinnertes erst in Stufe 5.
 2. **Dialogleiste** unten im Pergament-Stil; bei offener Detailansicht direkt darüber. Zoomknöpfe rücken über die Leiste.
 3. **Gesprächigkeit** mittel, einstellbar in `app/config/world.json`: `"speech": { "talkiness": 100 }` (Prozent, Faktor auf die Bewertung von „Unterhalten“).
+
+## Ergänzungen aus der Durchsicht (bestätigt 07.12.2026)
+- **Eigenes Gespräch ist kein Lärm:** Ereignisse, die an mich gerichtet sind oder von meinem Gesprächspartner kommen, zählen nicht zum Lärm.
+- **Einheitlicher Maßstab:** `noise` liegt wie die Bedürfnisse bei 0–10000 (Anzeige in Prozent); Toleranz `(20 + patience/2) %`.
+- **Reaktion auf Mahnung:** Wer im Gespräch ein `hush` hört, redet leiser (Geduld ≥ 50) oder beendet das Gespräch. Mahnen höchstens alle 20 Schritte je NPC.
+- **Gleichzeitiges Ansprechen:** Sprechen sich zwei gegenseitig an, führt die kleinere Id; die andere antwortet.
+- **Gespräche im Haus:** Mitbewohner im selben Haus können miteinander reden.
 
 ## Datenmodell
 

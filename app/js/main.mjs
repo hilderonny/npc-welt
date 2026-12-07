@@ -9,6 +9,7 @@ import {
   pan,
   pickFigure,
   pxPerTile,
+  toScreen,
   toWorld,
   zoom,
 } from './render/camera.mjs';
@@ -20,6 +21,7 @@ import { loadCurrent, saveCurrent } from './core/storage.mjs';
 const { createApp, markRaw } = Vue;
 
 const TAP_SLOP = 8; // CSS-Pixel: darunter gilt eine Berührung als Antippen
+const DIALOG_TICKS = 16; // so lange bleibt ein Satz in der Dialogleiste
 
 async function loadJson(url) {
   const res = await fetch(url);
@@ -75,7 +77,14 @@ const App = {
           </ol>
         </div>
       </section>
-      <div class="zoom" :class="{ raised: detail }">
+      <section v-if="dialog" class="dialog" :class="{ raised: detail }" role="status" aria-live="polite" aria-label="Dialog" data-test="dialog">
+        <canvas ref="dialogPortrait" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+        <div class="dialog-body">
+          <strong class="dialog-who">{{ dialog.who }}</strong>
+          <span class="dialog-text" :class="{ loud: dialog.volume >= 3, soft: dialog.volume <= 1 }">{{ dialog.text }}</span>
+        </div>
+      </section>
+      <div class="zoom" :class="{ raised: detail, 'over-dialog': dialog }">
         <button type="button" aria-label="Näher heran" title="Näher heran" :disabled="cam.level === 0" @click="setZoom(-1)">+</button>
         <button type="button" aria-label="Weiter weg" title="Weiter weg" :disabled="cam.level === levels.length - 1" @click="setZoom(1)">−</button>
       </div>
@@ -92,6 +101,7 @@ const App = {
       detail: null, // Inhalt der Detailansicht (describeNpc) des verfolgten NPC
       follow: null, // Id des NPC, dem die Kamera folgt
       followName: '',
+      dialog: null, // neuester Satz eines sichtbaren NPC (Dialogleiste)
     };
   },
   computed: {
@@ -139,10 +149,15 @@ const App = {
       this.follow = null;
       this.followName = '';
       this.detail = null;
+      this.dialog = null;
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
       this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
       this.sim = markRaw(
-        new Simulation(this.world, { saved: save, npcOverrides: this.npcOverrides }),
+        new Simulation(this.world, {
+          saved: save,
+          npcOverrides: this.npcOverrides,
+          talkiness: this.config.speech?.talkiness ?? 100,
+        }),
       );
       this.looks = new Map();
       this.cam = { ...save.camera };
@@ -183,6 +198,7 @@ const App = {
         }
         const figures = this.figures(acc / TICK_MS);
         this.lastFigures = figures;
+        this.updateDialog(figures);
         // Kamera folgt dem angetippten NPC (auch wenn er im Haus ist: dann an der Tür)
         // Mit Detailansicht steht der NPC in der Mitte der oberen Bildschirmhälfte
         const followed = this.follow && figures.find((f) => f.id === this.follow);
@@ -230,9 +246,50 @@ const App = {
           inside: state.inside,
           selected: person.id === this.follow,
           thinking: this.sim.isThinking(person.id),
+          speaking: this.sim.speaking(person.id),
         });
       }
       return list;
+    },
+    // Dialogleiste: neuester Satz (höchstens DIALOG_TICKS alt) eines NPC, der zu sehen ist
+    updateDialog(figures) {
+      let found = null;
+      if (this.cam.level === 0) {
+        const r = this.renderer;
+        const s = pxPerTile(this.cam);
+        const visible = (id) => {
+          const f = figures.find((g) => g.id === id);
+          if (!f || f.inside) return false;
+          const p = toScreen(this.cam, f.x, f.y, r.width, r.height);
+          return p.x > -s && p.y > -s && p.x < r.width && p.y < r.height;
+        };
+        const recent = this.sim.recentSpeech;
+        for (let i = recent.length - 1; i >= 0 && !found; i--) {
+          const ev = recent[i];
+          if (this.sim.tick - ev.tick > DIALOG_TICKS) break;
+          if (visible(ev.speaker)) found = ev;
+        }
+      }
+      const key = found ? `${found.tick}:${found.seq}` : null;
+      if (key === (this.dialog?.key ?? null)) return;
+      if (!found) {
+        this.dialog = null;
+        return;
+      }
+      const to = found.target ? ` zu ${this.sim.people.get(found.target)?.name || '?'}` : '';
+      const how = found.volume >= 3 ? ' (laut)' : found.volume <= 1 ? ' (leise)' : '';
+      this.dialog = {
+        key,
+        id: found.speaker,
+        who: `${found.name}${to}${how}:`,
+        text: found.text,
+        volume: found.volume,
+      };
+      this.$nextTick(() => {
+        const c = this.$refs.dialogPortrait;
+        const look = this.looks.get(found.speaker);
+        if (c && look) this.renderer.drawPortrait(c, look);
+      });
     },
     resize() {
       const c = this.$refs.canvas;

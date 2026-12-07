@@ -1,7 +1,7 @@
 # Spielstand, Export und Import
 
 - Laufender Spielstand in IndexedDB (`npc-welt` → `saves` → `current`), gespeichert bei Pausen, nach Bedienaktionen und in Abständen.
-- **Export:** Datei `spielstand-JJJJ-MM-TT.npcwelt.json` (Format `npc-welt-save`, `version`). Inhalt: Startwert, Simulationsschritt, Zufallszustände, Kamera, Zustand aller bisher aktiven NPCs (Ort, im Haus, Bedürfnisse, Ziel mit Restweg, Wartezeit, Gewichte, Zufallszustand, Log; später Gedächtnis und Fähigkeiten). Feste Eigenschaften (Name, Persönlichkeit, Zuhause) werden nicht gespeichert, sondern beim Laden neu berechnet. Version 2 (seit Stufe 2), Konfigurations-Überschreibungen (geplant).
+- **Export:** Datei `spielstand-JJJJ-MM-TT.npcwelt.json` (Format `npc-welt-save`, `version`). Inhalt: Startwert, Simulationsschritt, Zufallszustände, Kamera, Zustand aller bisher aktiven NPCs (Ort, im Haus, Bedürfnisse, Ziel mit Restweg, Wartezeit, Gewichte, Zufallszustand, Log; später Gedächtnis und Fähigkeiten). Feste Eigenschaften (Name, Persönlichkeit, Zuhause) werden nicht gespeichert, sondern beim Laden neu berechnet. Version 3 (seit Stufe 4: Geselligkeit, Ruhebedarf, Lärm, Gehörtes, Zeitpunkte des letzten Sprechakts und der letzten Mahnung; Gespräche stecken im Ziel; Migration von 2), Konfigurations-Überschreibungen (geplant).
 - **Import:** strenge Prüfung (`parseSave`); ältere Versionen werden über `MIGRATIONS` angehoben, neuere abgelehnt. Danach geht es **exakt** an derselben Stelle weiter.
 - Die App selbst gehört nicht zum Export; sie liegt als PWA auf GitHub Pages.
 - **Konfigurationsänderungen** (durch Claude): Spielstand bleibt erhalten. Regeln:

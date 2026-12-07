@@ -121,7 +121,7 @@ test('Detailansicht: Texte, Prozentwerte, Log neueste zuerst; Denkblase nach Ent
   assert.equal(d.name, person.name);
   assert.deepEqual(
     d.needs.map((n) => n.label),
-    ['Durst', 'Hunger', 'Müdigkeit'],
+    ['Durst', 'Hunger', 'Müdigkeit', 'Geselligkeit', 'Ruhebedarf'],
   );
   for (const n of d.needs) assert.ok(n.percent >= 0 && n.percent <= 100);
   assert.equal(d.traits.length, 4);

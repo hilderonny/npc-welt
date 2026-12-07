@@ -26,6 +26,30 @@ test('ungültige Dateien werden abgelehnt', () => {
 test('Spielstand Version 1 wird migriert', () => {
   const v1 = { ...createSave({ seed: 5 }), version: 1 };
   const save = parseSave(JSON.stringify(v1));
-  assert.equal(save.version, 2);
+  assert.equal(save.version, 3);
   assert.deepEqual(save.npcs, []);
+});
+
+test('Spielstand Version 2 wird migriert (Stufe 4: Sprechen)', () => {
+  const npc = {
+    id: 'npc:0:0:1',
+    x: 3,
+    y: 4,
+    inside: false,
+    needs: { thirst: 1, hunger: 2, fatigue: 3 },
+    goal: null,
+    wait: 0,
+    weights: { drink: 900 },
+    rng: [1, 2, 3, 4],
+    log: [],
+  };
+  const v2 = { ...createSave({ seed: 5 }), version: 2, npcs: [npc] };
+  const [n] = parseSave(JSON.stringify(v2)).npcs;
+  assert.deepEqual(n.needs, { thirst: 1, hunger: 2, fatigue: 3, social: 0, quiet: 0 });
+  assert.equal(n.weights.drink, 900);
+  assert.equal(n.weights.talk, 1000);
+  assert.equal(n.noise, 0);
+  assert.deepEqual(n.heard, []);
+  const bad = { ...createSave({ seed: 5 }), npcs: [{ ...n, noise: 1.5 }] };
+  assert.throws(() => parseSave(JSON.stringify(bad)), /NPC 1: Sprechen/);
 });

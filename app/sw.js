@@ -1,6 +1,6 @@
 // Automatisch erzeugt von scripts/gen-sw.mjs – nicht von Hand ändern.
 // Hält alle Dateien der App vorrätig (offline nutzbar). Spielstände liegen in IndexedDB, nicht hier.
-const CACHE = 'npc-welt-c8d57142cafa';
+const CACHE = 'npc-welt-dd9e05bddc5d';
 const FILES = [
   "./",
   "./assets/fonts/LICENSE-vt323.txt",
@@ -25,9 +25,11 @@ const FILES = [
   "./js/render/renderer.mjs",
   "./js/sim/brain.mjs",
   "./js/sim/describe.mjs",
+  "./js/sim/events.mjs",
   "./js/sim/path.mjs",
   "./js/sim/residents.mjs",
   "./js/sim/simulation.mjs",
+  "./js/sim/speech.mjs",
   "./js/world/biome.mjs",
   "./js/world/character.mjs",
   "./js/world/generator.mjs",
