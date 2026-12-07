@@ -60,6 +60,22 @@ function checkNpc(n, i) {
     fail(`${where}: Ziel`);
 }
 
+// Stufe-4-Felder, die fehlen oder null sind, mit Startwerten füllen (Spielstände, die eine
+// fehlerhafte Version als 3 gespeichert hat, ohne sie zu migrieren)
+function repairNpc(n) {
+  if (!n || typeof n !== 'object') return;
+  if (n.needs && typeof n.needs === 'object')
+    for (const k of ['social', 'quiet']) if (!isInt(n.needs[k])) n.needs[k] = 0;
+  if (n.weights && typeof n.weights === 'object')
+    for (const k of ['talk', 'reply', 'leave', 'hush'])
+      if (!isInt(n.weights[k])) n.weights[k] = 1000;
+  if (!isInt(n.noise)) n.noise = 0;
+  if (n.noiseAt === undefined) n.noiseAt = null;
+  if (!Array.isArray(n.heard)) n.heard = [];
+  if (!isInt(n.said)) n.said = -100;
+  if (!isInt(n.hushed)) n.hushed = -100;
+}
+
 // Strenge Prüfung; ältere Versionen werden migriert, neuere abgelehnt
 export function parseSave(text) {
   let data;
@@ -80,6 +96,7 @@ export function parseSave(text) {
     fail('Kamera fehlt');
   }
   if (typeof data.rng !== 'object' || !Array.isArray(data.npcs)) fail('Simulationsdaten fehlen');
+  data.npcs.forEach(repairNpc);
   data.npcs.forEach(checkNpc);
   delete data.exportedAt;
   return data;

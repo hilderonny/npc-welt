@@ -50,6 +50,11 @@ test('Spielstand Version 2 wird migriert (Stufe 4: Sprechen)', () => {
   assert.equal(n.weights.talk, 1000);
   assert.equal(n.noise, 0);
   assert.deepEqual(n.heard, []);
-  const bad = { ...createSave({ seed: 5 }), npcs: [{ ...n, noise: 1.5 }] };
-  assert.throws(() => parseSave(JSON.stringify(bad)), /NPC 1: Sprechen/);
+  // als Version 3 gespeichert, aber nie migriert (fehlerhafte Version): wird repariert
+  const unmigrated = { ...npc, needs: { ...npc.needs, social: null, quiet: null } };
+  const [r] = parseSave(JSON.stringify({ ...createSave({ seed: 5 }), npcs: [unmigrated] })).npcs;
+  assert.deepEqual(r.needs, { thirst: 1, hunger: 2, fatigue: 3, social: 0, quiet: 0 });
+  assert.deepEqual([r.noise, r.noiseAt, r.heard, r.weights.hush], [0, null, [], 1000]);
+  const bad = { ...createSave({ seed: 5 }), npcs: [{ ...n, noiseAt: 'hier' }] };
+  assert.throws(() => parseSave(JSON.stringify(bad)), /NPC 1: Lärm/);
 });

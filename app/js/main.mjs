@@ -420,5 +420,8 @@ const App = {
 createApp(App).mount('#app');
 
 if ('serviceWorker' in navigator && location.hostname !== '127.0.0.1') {
+  // Neue App-Version übernimmt die Seite → einmal neu laden, damit sie sofort läuft
+  const updating = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => updating && location.reload());
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
