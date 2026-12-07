@@ -26,6 +26,7 @@
 - **Denkblase „…“** über dem NPC für 6 Schritte nach jeder Entscheidung (nur Anzeige, nicht im Spielstand).
 - **Chunkübersicht:** NPCs als weiße Punkte mit dunklem Rand, der verfolgte größer mit Ring.
 
-## Später (Stufe 4)
-- **Sprechen**: Dialogleiste am unteren Rand mit Porträt (Kopf des Sprites, doppelt groß), Name und Text. Nur für NPCs, die auf dem Bildschirm sichtbar sind; es steht immer nur der **neueste** Dialog dort. Am Sprecher erscheint gleichzeitig eine kleine Sprechblase mit Lautsprechersymbol. Bei geöffneter Detailansicht liegt die Dialogleiste über ihr.
-- Die gesamte Historie steht im Log des jeweiligen NPC.
+## Sprechen (Stufe 4, Entscheidung 07.12.2026)
+- **Dialogleiste** (`data-test="dialog"`, `role="status"`) unten im Pergament-Stil, bei offener Detailansicht direkt darüber; die Zoomknöpfe rücken über die Leiste. Inhalt: Porträt, „Name zu Ziel (laut/leise):“ und der Text (laut: größer, leise: kursiv). Es steht immer der **neueste** Satz eines NPC, der auf dem Bildschirm sichtbar ist (nicht im Haus), höchstens 16 Schritte alt; nur in der Normalansicht.
+- **Lautsprecherblase** am Sprecher für 8 Schritte nach einem Sprechakt (statt der Denkblase): Lautsprechersymbol, Größe und Zahl der Schallbögen nach Lautstärke.
+- Die gesamte Historie steht im Log des jeweiligen NPC; Chunkübersicht unverändert.

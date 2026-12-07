@@ -27,6 +27,37 @@
 - **Wege:** 2 Kacheln je Sekunde, A* auf Kacheln (`path.mjs`), Gegenstände blockieren außer Feldpflanzen; Häuser betritt der NPC über den Platz vor der Tür. Kein Weg → Log-Eintrag, kurz warten.
 - **Log:** Abwägen mit allen Werten, Ankunft, Ergebnis; höchstens 200 Einträge je NPC.
 
+## Umsetzung Stufe 4: Sprechen (Stand)
+Plan: [stufe-4-sprechen.md](../plaene/stufe-4-sprechen.md). Keine direkte Kommunikation: Sprechakte sind Ereignisse `{ seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic }`, zugestellt am Ende des Schritts (`events.mjs`).
+
+| Regel | Wert |
+|---|---|
+| Reichweite je Lautstärke 1/2/3 | 4 / 8 / 14 Kacheln (euklidisch) |
+| Haus | drinnen hört nur, wer im selben Haus ist; draußen hört nichts von drinnen |
+| Hindernisse | je blockierender Kachel auf der Linie (Bresenham) Lautstärke −1 |
+| Lärm je Hörer | Σ Lautstärke × (Reichweite − Abstand) × 10000 / (3 × Reichweite), höchstens 10000; geglättet: steigt um ½ der Differenz, sinkt um ⅛ |
+| kein Lärm | eigener Sprechakt, an mich gerichtet, von meinem Gesprächspartner |
+| Verstehen | Fehlchance `min(90, Lärm % − 40)` %; nicht verstanden → „Höre … nur undeutlich“, Antwort „Wie bitte?“ |
+| Gehörtes | `heard` (höchstens 8), im nächsten Schritt verarbeitet |
+
+**Bedürfnisse** (zusätzlich, 0–10000): Geselligkeit steigt je Schritt um 2 + Geselligkeit/20 (nicht im Schlaf), −600 je eigenem Sprechakt, −300 je verstandenem Satz an mich. Ruhebedarf steigt um (Lärm − Toleranz)/4, Toleranz (20 + Geduld/2) %, sonst −30 je Schritt (im Haus −80). Ruhebedarf ab 85 % unterbricht Feldarbeit, Umhergehen, Ausruhen.
+
+| Handlung | Bewertung | Ablauf |
+|---|---|---|
+| Unterhalten | Geselligkeit²/10000 × (50 + Geselligkeit)/100 × Gesprächigkeit/100; nur mit Partner im Umkreis 12, live, wach, nicht im Gespräch, gleicher Ort (draußen oder selbes Haus) | Partner nach Nähe gewichtet, seitlich daneben stellen, 1–3 Themenrunden, Abschied |
+| Antworten | keine Bewertung: Regel beim Hören eines Grußes an mich (nicht im Gespräch, kein Körperbedürfnis ≥ 85 %) | unterbricht das laufende Ziel |
+| Weggehen | Ruhebedarf²/10000 × (100 − Geduld)/100, nur mit Lärmschwerpunkt | 10–15 Kacheln vom Lärmschwerpunkt weg, 10–20 Schritte stehen |
+| Zur Ruhe mahnen | Ruhebedarf²/10000 × Mut/100, höchstens alle 20 Schritte | lauter Ruf `hush` ohne Ziel |
+| Ausruhen | wie bisher | dient als „Abwarten“ |
+
+**Gespräch** (im Ziel, kommt in den Spielstand): Initiator `greet` → Antwort `greet_back` → Thema (`ask_activity`, `smalltalk`, `tell_need` ab 50 % Bedürfnis; kein Thema doppelt) → Antwort (`answer_activity`, `smalltalk_reply`, `comment_need`) → … → `farewell`, Antwort `farewell`. Antwort nach 2–4 Schritten, mindestens 6 Schritte zwischen eigenen Sprechakten. Zeitüberschreitung: 12 Schritte (Initiator) bzw. 20 (Antwortender) → „… antwortet nicht“. Partner weiter als 3 Kacheln oder an anderem Ort → Gespräch endet. „Wie bitte?“ → letzten Satz lauter wiederholen (höchstens 3). Mahnung im Gespräch: Geduld ≥ 50 → leiser reden, sonst aufhören. Gegenseitiges Ansprechen: wer schon gegrüßt hat und die kleinere Id hat, führt. Auf dem Weg zum Partner höchstens 120 Schritte, dreimal neu ansetzen.
+
+**Vorlagen** (`speech.mjs`): je Sprechakt mindestens 4 Varianten ohne Bedingung, dazu Varianten mit Bedingung (schlechte Stimmung = Mittel aller Bedürfnisse ≥ 60 %, Merkmal ab Wert, Bedürfnis). Platzhalter `{name}`, `{target}`, `{need}`, `{activity}`, `{place}`, `{village}`. Duzen, Dorfton.
+
+**Gesprächigkeit:** `app/config/world.json` → `"speech": { "talkiness": 100 }` (Prozent).
+
+**Log:** „Sage zu Alma: „…““, „Rufe: „…““, „Höre Alma: „…““, „Höre Alma nur undeutlich (Lärm 63 %)“, „Gespräch mit Alma beendet.“
+
 ## Überschreibungen (`app/config/npcs.json`)
 ```json
 {
