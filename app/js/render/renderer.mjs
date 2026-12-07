@@ -87,7 +87,8 @@ export class Renderer {
         if (f.look[layer])
           this.sprite(this.characters, f.look[layer], Math.floor(p.x), Math.floor(p.y), s);
       }
-      if (f.thinking) this.bubble(p.x + s * 0.5, p.y - s * 0.15, s);
+      if (f.speaking) this.speakerBubble(p.x + s * 0.5, p.y - s * 0.15, s, f.speaking);
+      else if (f.thinking) this.bubble(p.x + s * 0.5, p.y - s * 0.15, s);
     }
   }
 
@@ -108,6 +109,40 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(x + i * w * 0.22, y - h / 2, s * 0.045, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  // Sprechblase mit Lautsprechersymbol; Größe und Schallbögen nach Lautstärke (1–3)
+  speakerBubble(x, y, s, volume) {
+    const ctx = this.ctx;
+    const k = 0.75 + volume * 0.15;
+    const w = s * 0.8 * k;
+    const h = s * 0.46 * k;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h, w, h, h / 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#14202a';
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    // Lautsprecher: Kästchen + Trichter, rechts davon Schallbögen
+    const u = h / 6;
+    const cx = x - w * 0.22;
+    const cy = y - h / 2;
+    ctx.fillStyle = '#14202a';
+    ctx.fillRect(cx - u * 1.6, cy - u * 0.8, u * 1.2, u * 1.6);
+    ctx.beginPath();
+    ctx.moveTo(cx - u * 0.4, cy - u * 0.8);
+    ctx.lineTo(cx + u * 0.9, cy - u * 2);
+    ctx.lineTo(cx + u * 0.9, cy + u * 2);
+    ctx.lineTo(cx - u * 0.4, cy + u * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, u * 0.55);
+    for (let i = 1; i <= volume; i++) {
+      ctx.beginPath();
+      ctx.arc(cx + u * 0.9, cy, u * (0.9 + i * 1.1), -Math.PI / 4, Math.PI / 4);
+      ctx.stroke();
     }
   }
 

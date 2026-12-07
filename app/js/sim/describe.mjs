@@ -16,7 +16,7 @@ export function activityText(state) {
   const where = state.inside ? ' (im Haus)' : '';
   if (state.wait > 0) return `Wartet${where}`;
   if (!g) return `Überlegt${where}`;
-  const label = ACTIONS[g.action].label;
+  const label = ACTIONS[g.action].label + (g.partnerName ? ` mit ${g.partnerName}` : '');
   if (g.phase === 'walk') return `Auf dem Weg: ${label} (noch ${g.path.length} Kacheln)`;
   return `${label}${where}`;
 }

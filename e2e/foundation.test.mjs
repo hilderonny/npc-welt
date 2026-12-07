@@ -54,7 +54,7 @@ test('Spielstand wird exportiert und bleibt nach Neuladen erhalten', async () =>
     assert.equal(save.format, 'npc-welt-save');
     assert.equal(save.camera.level, 1);
     // Bewohner des Startdorfs sind aktiv und haben ein Log
-    assert.equal(save.version, 2);
+    assert.equal(save.version, 3);
     assert.ok(save.npcs.length > 0);
     assert.ok(save.tick > 0 && save.npcs.every((n) => n.log.length > 0));
     assert.deepEqual(app.errors, []);

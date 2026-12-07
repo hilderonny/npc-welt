@@ -251,14 +251,16 @@ function approach(state, ctx, peer) {
     g.path = [];
     return true;
   }
+  // lieber seitlich daneben (Blasen über den Köpfen überdecken sich dann nicht)
+  const cost = ([x, y]) => dist2({ x, y }, state) + (y !== peer.y ? 6 : 0);
   const spots = [
-    [peer.x, peer.y + 1],
     [peer.x + 1, peer.y],
     [peer.x - 1, peer.y],
+    [peer.x, peer.y + 1],
     [peer.x, peer.y - 1],
   ]
     .filter(([x, y]) => ctx.isFree(x, y))
-    .sort((a, b) => dist2({ x: a[0], y: a[1] }, state) - dist2({ x: b[0], y: b[1] }, state));
+    .sort((a, b) => cost(a) - cost(b));
   for (const [x, y] of spots) {
     const path = findPath(ctx.isFree, state.x, state.y, x, y);
     if (path) {
