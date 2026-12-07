@@ -62,3 +62,34 @@ test('Spielstand wird exportiert und bleibt nach Neuladen erhalten', async () =>
     await app.close();
   }
 });
+
+test('alter Spielstand im Gerät wird beim Start migriert, die Welt läuft weiter', async () => {
+  const app = await startApp();
+  const { page } = app;
+  try {
+    // Spielstand Version 2 (vor Stufe 4) in IndexedDB legen, dann neu laden
+    await page.waitForTimeout(500);
+    await page.evaluate(async () => {
+      const vm = document.querySelector('#app')._vnode.component.proxy;
+      const save = vm.currentSave();
+      save.version = 2;
+      for (const n of save.npcs) {
+        for (const k of ['noise', 'noiseAt', 'heard', 'said', 'hushed']) delete n[k];
+        delete n.needs.social;
+        delete n.needs.quiet;
+      }
+      const { saveCurrent } = await import('./js/core/storage.mjs');
+      await saveCurrent(save);
+    });
+    await page.reload();
+    await page.waitForSelector('[data-test="position"]');
+    const tick = () =>
+      page.evaluate(() => document.querySelector('#app')._vnode.component.proxy.sim.tick);
+    const t0 = await tick();
+    await page.waitForTimeout(800);
+    assert.ok((await tick()) > t0, 'Simulation steht');
+    assert.deepEqual(app.errors, []);
+  } finally {
+    await app.close();
+  }
+});

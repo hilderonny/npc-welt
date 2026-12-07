@@ -130,7 +130,13 @@ const App = {
       this.villages = villages;
       this.npcOverrides = npcOverrides;
       this.tiles = tiles;
-      const saved = await loadCurrent().catch(() => null);
+      const saved = await loadCurrent()
+        .then((raw) => (raw ? parseSave(JSON.stringify(raw)) : null)) // alte Versionen migrieren
+        .catch((e) => {
+          this.message = `Gespeicherter Spielstand nicht lesbar, neue Welt: ${e.message}`;
+          this.menu = true;
+          return null;
+        });
       this.start(
         saved || createSave({ seed: config.seed }),
         { terrainImage, characterImage, tiles },
@@ -150,6 +156,8 @@ const App = {
       this.followName = '';
       this.detail = null;
       this.dialog = null;
+      this.halted = false;
+      this.error = '';
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
       this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
       this.sim = markRaw(
@@ -184,10 +192,17 @@ const App = {
           sinceSave += dt;
           const live = liveArea(this.cam.x, this.cam.y);
           let stepped = false;
-          for (let n = 0; acc >= TICK_MS && n < 8; n++) {
-            this.sim.step(live);
-            acc -= TICK_MS;
-            stepped = true;
+          try {
+            for (let n = 0; !this.halted && acc >= TICK_MS && n < 8; n++) {
+              this.sim.step(live);
+              acc -= TICK_MS;
+              stepped = true;
+            }
+          } catch (e) {
+            // Simulation anhalten, Bedienung und Zeichnen laufen weiter
+            this.halted = true;
+            this.error = `Simulation angehalten: ${e.message}`;
+            console.error(e);
           }
           if (stepped) this.updateDetail();
           acc = Math.min(acc, TICK_MS);
