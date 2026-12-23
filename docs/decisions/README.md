@@ -52,3 +52,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0028](0028-simple-inner-language.md) | NPCs use a simple inner language, shown as full sentences | accepted |
 | [0029](0029-push-directly-to-main.md) | Work directly on `main` | accepted |
 | [0030](0030-dialogue-system-own-milestone.md) | The dialogue system is its own milestone right after M5 | accepted |
+| [0031](0031-memory-first-learning-second.md) | M5 is split; NPCs know only their household at first | accepted |
+| [0032](0032-detail-view-tabs.md) | Detail view with three tabs, memory strength as dots | accepted |

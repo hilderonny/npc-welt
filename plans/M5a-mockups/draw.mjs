@@ -16,15 +16,9 @@ const CSS = `
 .memory.plain li { grid-template-columns: 1fr auto; }
 .memory .portrait { width: 48px; height: 30px; }
 .memory .muted { display: block; }
-.scale { margin-right: 2px; display: flex; align-items: flex-end; gap: 3px; }
-.scale i { display: block; box-shadow: 0 0 0 2px var(--frame); background: var(--frame-light); }
-.scale i.on { background: #4f8a3a; }
-.scale.segments i { width: 9px; height: 12px; margin-left: 2px; }
-.scale.steps i { width: 6px; margin-left: 2px; }
-.scale.dots i { width: 8px; height: 8px; margin-left: 3px; background: none; border-radius: 50%; }
-.scale.dots i.on { background: var(--ink); }
-.scale.meter { display: block; width: 64px; height: 10px; background: var(--frame-light); box-shadow: 0 0 0 2px var(--frame); }
-.scale.meter b { display: block; height: 100%; background: repeating-linear-gradient(90deg, #6aa84f 0 6px, #4f8a3a 6px 8px); }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ink-soft); }
+.dots i.on { background: var(--ink-soft); }
 .log.bullets li { grid-template-columns: 1ch 1fr; }
 .fill { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin: 4px 0 8px; }
 `;
@@ -59,71 +53,61 @@ await page.evaluate(() => {
 });
 await page.waitForTimeout(500);
 
-// scale: segments | steps | dots | meter; list: bullets | numbers; top: scroll position
-async function draw(scale, list = 'bullets', top = 0) {
+// tab: Zustand | Erinnerungen | Gedanken; top: scroll position
+async function draw(tab, top = 0) {
   await page.evaluate(
-    ([kind, listKind, scroll]) => {
+    ([active, scroll]) => {
       const vm = document.querySelector('#app')._vnode.component.proxy;
       const all = [...vm.sim.people.values()];
       const me = vm.sim.people.get(vm.follow);
       const mate = all.find((p) => p.id !== me.id && p.home === me.home);
-      const hatted = all.filter(
+      const [known, faded, stranger] = all.filter(
         (p) => p.home !== me.home && p.village === me.village && vm.looks.get(p.id)?.hat,
       );
-      const [known, faded, stranger] = hatted;
-      const strength = (n) => {
-        const label = `role="img" aria-label="Erinnerung: Stärke ${n} von 5"`;
-        if (kind === 'meter')
-          return `<span class="scale meter" ${label}><b style="width:${n * 20}%"></b></span>`;
-        const parts = [1, 2, 3, 4, 5].map((i) => {
-          const h = kind === 'steps' ? ` style="height:${2 + i * 4}px"` : '';
-          return `<i class="${i <= n ? 'on' : ''}"${h}></i>`;
-        });
-        return `<span class="scale ${kind}" ${label}>${parts.join('')}</span>`;
-      };
+      const dots = (n) =>
+        `<span class="dots" role="img" aria-label="Erinnerung: Stärke ${n} von 5">${[1, 2, 3, 4, 5]
+          .map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`)
+          .join('')}</span>`;
       const person = (p, title, text, n) =>
         `<li><canvas class="portrait" width="64" height="40" data-look="${p.id}"></canvas>
-         <span>${title}<span class="muted">${text}</span></span>${strength(n)}</li>`;
+         <span>${title}<span class="muted">${text}</span></span>${dots(n)}</li>`;
       const plain = (title, text, n) =>
-        `<li><span>${title}<span class="muted">${text}</span></span>${strength(n)}</li>`;
-      const events = [
-        `${known.name} am Brunnen getroffen`,
-        'Am Brunnen getrunken',
-        'Jemand Unbekanntes auf dem Feld gesehen',
-        'Auf dem Feld gearbeitet',
-      ];
-      const entries = events
-        .map(
-          (t, i) =>
-            `<li><span class="tick">${listKind === 'bullets' ? '•' : 12 - i}</span><span>${t}</span></li>`,
-        )
-        .join('');
+        `<li><span>${title}<span class="muted">${text}</span></span>${dots(n)}</li>`;
+      const bullets = (list) =>
+        `<ul class="log bullets">${list.map((t) => `<li><span class="tick">•</span><span>${t}</span></li>`).join('')}</ul>`;
       const body = document.querySelector('.detail-body');
+      body.dataset.needs ??= body.querySelector('.needs').outerHTML;
+      body.dataset.traits ??= body.querySelector('.traits').outerHTML;
+      const content = {
+        Zustand: `${body.dataset.needs}${body.dataset.traits}`,
+        Erinnerungen: `
+          <h2>Personen (4)</h2><ul class="memory">
+          ${person(mate, mate.name, 'wohnt im selben Haus · gerade eben', 5)}
+          ${person(known, known.name, 'am Brunnen · vor 6 min', 4)}
+          ${person(stranger, 'Unbekannt', 'auf dem Feld · vor 9 min', 2)}
+          ${person(faded, `${faded.name}?`, 'am Brunnen · vor 2 h', 1)}</ul>
+          <h2>Orte (3)</h2><ul class="memory plain">
+          ${plain('Zuhause', 'gerade eben', 5)}
+          ${plain('Brunnen', 'vor 6 min', 5)}
+          ${plain('Feld im Osten', 'vor 9 min', 3)}</ul>
+          <h2>Noch nicht verarbeitet</h2>
+          <div class="fill"><span class="bar-track"><span class="bar-fill" style="width:20%"></span></span><span>4 von 20</span></div>
+          ${bullets([`Mit ${known.name} am Brunnen geredet`, 'Am Brunnen getrunken', 'Jemand Unbekanntes auf dem Feld gesehen', 'Auf dem Feld gearbeitet'])}`,
+        Gedanken: bullets(vm.detail.log.map((e) => e.text)),
+      };
       document.querySelector('.tabs')?.remove();
       const tabs = document.createElement('div');
       tabs.className = 'tabs';
-      tabs.innerHTML = ['Zustand', 'Erinnerungen', 'Gedanken']
-        .map((t) => `<button aria-selected="${t === 'Erinnerungen'}">${t}</button>`)
+      tabs.innerHTML = Object.keys(content)
+        .map((t) => `<button aria-selected="${t === active}">${t}</button>`)
         .join('');
       body.before(tabs);
-      body.innerHTML = `
-        <h2>Personen (4)</h2><ul class="memory">
-        ${person(mate, mate.name, 'wohnt im selben Haus · gerade eben', 5)}
-        ${person(known, known.name, 'am Brunnen · vor 6 min', 4)}
-        ${person(stranger, 'Unbekannt', 'auf dem Feld · vor 9 min', 2)}
-        ${person(faded, `${faded.name}?`, 'am Brunnen · vor 2 h', 1)}</ul>
-        <h2>Orte (3)</h2><ul class="memory plain">
-        ${plain('Zuhause', 'gerade eben', 5)}
-        ${plain('Brunnen', 'getrunken · vor 6 min', 5)}
-        ${plain('Feld im Osten', 'gearbeitet · vor 9 min', 3)}</ul>
-        <h2>Noch nicht verarbeitet</h2>
-        <div class="fill"><span class="bar-track"><span class="bar-fill" style="width:60%"></span></span><span>12 von 20</span></div>
-        <ol class="log ${listKind}">${entries}</ol>`;
+      body.innerHTML = content[active];
       for (const c of body.querySelectorAll('[data-look]'))
         vm.renderer.drawPortrait(c, vm.looks.get(c.dataset.look));
       body.scrollTop = scroll;
     },
-    [scale, list, top],
+    [tab, top],
   );
   await page.waitForTimeout(150);
   const clip = { x: 0, y: 418, width: 390, height: 426 };
@@ -131,16 +115,14 @@ async function draw(scale, list = 'bullets', top = 0) {
 }
 
 const shots = [
-  ['Skala 1: Kästchen', await draw('segments')],
-  ['Skala 2: Stufen', await draw('steps')],
-  ['Skala 3: Punkte', await draw('dots')],
-  ['Skala 4: Balken', await draw('meter')],
-  ['Liste 1: Stichpunkte', await draw('segments', 'bullets', 9999)],
-  ['Liste 2: fortlaufend nummeriert', await draw('segments', 'numbers', 9999)],
+  await draw('Zustand'),
+  await draw('Erinnerungen'),
+  await draw('Erinnerungen', 9999),
+  await draw('Gedanken'),
 ];
-await page.setViewportSize({ width: 870, height: 1500 });
-await page.setContent(`<body style="margin:0;background:#1b2a33;color:#f4e6c4;font:22px sans-serif;display:grid;grid-template-columns:390px 390px;gap:20px 30px;padding:16px 30px">
-  ${shots.map(([t, b]) => `<div><div style="height:36px">${t}</div><img style="display:block" width="390" src="data:image/png;base64,${b}"></div>`).join('')}`);
+await page.setViewportSize({ width: 870, height: 922 });
+await page.setContent(`<body style="margin:0;background:#1b2a33;display:grid;grid-template-columns:390px 390px;gap:30px;padding:20px 30px">
+  ${shots.map((b) => `<img style="display:block" width="390" src="data:image/png;base64,${b}">`).join('')}`);
 await page.waitForTimeout(300);
-await page.screenshot({ path: `${out}/skalen.png`, fullPage: true });
+await page.screenshot({ path: `${out}/detailansicht.png`, fullPage: true });
 await close();
