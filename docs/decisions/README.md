@@ -49,3 +49,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0025](0025-parchment-theme.md) | Controls in a parchment pixel theme with the font VT323 | accepted |
 | [0026](0026-speech-display-and-topics.md) | Speech: topics without memory, dialogue bar, medium talkiness | accepted |
 | [0027](0027-noise-is-wanted.md) | NPCs may talk at the same time; coping with noise is learned | accepted |
+| [0028](0028-simple-inner-language.md) | NPCs use a simple inner language, shown as full sentences | accepted |

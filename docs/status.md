@@ -10,7 +10,7 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 | M2 | NPC basics: residents, needs, decisions, paths | – | done |
 | M3 | Observing: detail view, log, thinking bubble | – | done |
 | M4 | Speaking: events, templates, noise | `plans/M4-speech.md` | done |
-| M5 | Memory and learning: short/long-term memory, recognition, consolidation in sleep, weights per rule, relationships. Open: should speech carry content (small fixed vocabulary, asking back)? | – | idea |
+| M5 | Memory and learning: short/long-term memory, recognition, consolidation in sleep, weights per rule, relationships. Open: is the dialogue system (0028) part of it? | – | idea |
 | M6 | Skills: catalogue, practising, teaching, watching | – | idea |
 | M7 | Performance: simulation in a web worker, measurements on the phone | – | idea |
 | M8 | Look inside houses: tap a house, interior as its own small world | – | idea |
