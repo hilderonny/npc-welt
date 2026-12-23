@@ -1,53 +1,85 @@
 # NPC-Welt
 
-Eine riesige, generierte Pixelwelt in Draufsicht, bevölkert von NPCs mit Bedürfnissen, Gedächtnis und Lernfähigkeit. Sie spielen nicht selbst mit, Sie **beobachten**: Welt verschieben, zoomen, NPCs antippen und in deren Gedankenprotokoll lesen, wie sie entscheiden, sich erinnern und dazulernen.
+**Eine riesige Pixelwelt, deren Bewohner ihr eigenes Leben führen. Sie schauen zu.**
 
-Läuft als **PWA** im Browser, optimiert für Smartphone und Tablet im Hochformat. Keine Installation, keine Anmeldung, kein Server. Der Spielstand bleibt im Gerät und lässt sich als Datei auf andere Geräte übertragen.
+![Dorfplatz von Haselfeld: Otto verabschiedet sich am Brunnen von Jonas](docs/images/titel.png)
 
-Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki) (Utility-Entscheidungen mit gewichtetem Zufall, Wahrnehmung über Ereignisse der Welt, Gedächtnis, Lernen, Sprache aus Vorlagen), nicht dessen technischer Umsetzung.
+### ▶ [Im Browser starten](https://hilderonny.github.io/npc-welt/)
 
-## Stand
+Kostenlos, ohne Anmeldung und ohne Installation. Am schönsten im Hochformat auf Smartphone oder Tablet, läuft aber auch am PC.
 
-Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste) und Bewohnern, die nach Durst, Hunger und Müdigkeit selbst entscheiden (Brunnen, Essen und Schlafen zu Hause, Feldarbeit, Umhergehen), NPC antippen: Kamera folgt, Detailansicht mit Bedürfnissen und Gedankenprotokoll in der unteren Bildschirmhälfte, Denkblase, Punkte in der Chunkübersicht; NPCs unterhalten sich (Gruß, Fragen, Smalltalk, Abschied) über Ereignisse mit Reichweite und Lautstärke, Dialogleiste mit Porträt und Lautsprecherblase, Lärm stört das Verstehen, NPCs gehen weg oder mahnen zur Ruhe; Verschieben per Wischen, drei Zoomstufen, Figuren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Gedächtnis und Lernen folgen, siehe [docs/status.md](docs/status.md).
+## Was passiert hier?
 
-## Starten
+In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: Sie bekommen Durst, werden müde, gehen aufs Feld, treffen sich am Brunnen und plaudern. Jeder hat seinen eigenen Charakter und entscheidet selbst, was als Nächstes dran ist. Sie können jedem dabei in den Kopf schauen.
+
+| Dorfleben beobachten | Gedanken lesen |
+|:---:|:---:|
+| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Jonas grüßt Fanny"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Otto mit Bedürfnissen, Charakter und Gedankenprotokoll"> |
+| Wer spricht, trägt eine Lautsprecherblase. Der Satz steht unten in der Dialogleiste. | Bedürfnisse, Charakter und jede Entscheidung im Klartext. |
+
+| Das Dorf von oben | Die ganze Welt |
+|:---:|:---:|
+| <img src="docs/images/uebersicht.png" width="300" alt="Chunkübersicht: Haselfeld im Wald, Bewohner als weiße Punkte"> | <img src="docs/images/welt.png" width="300" alt="Globale Ansicht mit Meeren, Wäldern, Wüsten, Bergen und vielen Dörfern"> |
+| Jeder weiße Punkt ist ein Bewohner. | Jedes Häuschen ist ein Dorf zum Besuchen. |
+
+## Das gibt es zu entdecken
+
+- **Eine praktisch endlose Welt** mit Meeren, Stränden, Wiesen, Wäldern, Wüsten und Bergen und unzähligen Dörfern mit eigenen Namen.
+- **Bewohner mit Charakter:** gesellig oder zurückgezogen, neugierig, geduldig, mutig. Das beeinflusst, was sie tun.
+- **Echte Entscheidungen statt Drehbuch:** Hunger, Durst, Müdigkeit, Geselligkeit und Ruhebedarf konkurrieren miteinander. Einen Tagesplan gibt es nicht.
+- **Gespräche mit Nebenwirkungen:** Reden viele durcheinander, wird es laut. Dann versteht man sich schlecht, manche gehen weg, andere rufen: „Ruhe da drüben!“
+
+## Bedienung
+
+| Aktion | Wirkung |
+|---|---|
+| Wischen oder ziehen | Welt verschieben |
+| **+** und **−** | zwischen Nahansicht, Chunkübersicht und globaler Ansicht wechseln |
+| Bewohner in der Nahansicht antippen | Kamera folgt, Detailansicht mit Gedanken öffnet sich |
+| **×** oder daneben tippen | Bewohner wieder loslassen |
+| **Menü** | Spielstand als Datei exportieren oder importieren |
+
+**Gut zu wissen**
+
+- Als App: im Browsermenü „Zum Startbildschirm hinzufügen“ wählen. Nach dem ersten Laden läuft alles auch offline.
+- Der Spielstand wird automatisch auf dem Gerät gespeichert, nicht auf einem Server. Für den Umzug auf ein anderes Gerät dienen Export und Import.
+- Ist die App geschlossen, macht die Welt Pause. Es bewegt sich nur die Umgebung, die Sie gerade ansehen. In der globalen Ansicht ruht alles.
+
+## Wie geht es weiter?
+
+Die Welt wächst Schritt für Schritt. Als Nächstes sollen die Bewohner
+
+1. sich **erinnern**, einander wiedererkennen und aus Erfahrung **lernen**,
+2. in Gesprächen **Wissen weitergeben** („Wo ist Alma?“ „Auf dem Feld.“),
+3. **Fähigkeiten** üben und einander beibringen.
+
+Alle Vorhaben stehen im [Status](docs/status.md) (englisch).
+
+---
+
+## Für Entwickler
+
+PWA ohne Build-Schritt: Vue 3, Canvas 2D und eine Simulation als reine Logik. Es kommt kein Sprachmodell zum Einsatz. Die Ideen zum Verhalten stammen aus [npc-ki](https://github.com/hilderonny/npc-ki).
 
 ```
 npm install
 npm start          # http://127.0.0.1:8080
 ```
 
-## Arbeitsweise
-
-Das Projekt wird im Gespräch mit Claude entwickelt und folgt der [KI-Projektvorlage](https://github.com/hilderonny/kiprojektvorlage). Änderungswünsche an Welt, Dörfern und NPCs genügen als Satz („Alma soll neugieriger sein“). Größere Vorhaben laufen als Meilenstein:
-
-| Schritt | Im Chat |
-|---|---|
-| Stand erfragen | „Wie ist der Stand?“ |
-| Planen | „Plane M5“ |
-| Umsetzen | „Setze M5 um“ |
-| Idee festhalten | „Notiere als Idee: …“ |
-| Ablauf ändern | „Ändere den Prozess: …“ |
-
-## Entwicklung
-
 | Befehl | Zweck |
 |---|---|
 | `npm run fix` | formatieren und Service Worker neu erzeugen (nach jeder Änderung in `app/`) |
-| `npm run check` | Lint, Format und alle Logik- und Dokumentationstests; läuft vor jedem Commit und in der CI |
+| `npm run check` | Lint, Format, Logik- und Dokumentationstests; läuft vor jedem Commit und in der CI |
 | `npm run test:e2e` | Oberflächentests (Chromium über Playwright) |
 
-Veröffentlichung: GitHub Actions lädt `app/` nach grüner Prüfung auf GitHub Pages (Branch `main`, Einstellung „Pages → Quelle: GitHub Actions“).
+Jeder Push auf `main` wird nach grüner Prüfung auf GitHub Pages veröffentlicht.
 
-## Dokumentation
+Entwickelt wird im Gespräch mit Claude nach der [KI-Projektvorlage](https://github.com/hilderonny/kiprojektvorlage). Kleine Wünsche genügen als Satz („Alma soll neugieriger sein“), größere laufen als Meilenstein: „Plane M5“, dann „Setze M5 um“.
 
-- [Spezifikation](docs/spec.md) – was die Welt können soll (deutsch)
-- [Status](docs/status.md) – Meilensteine und Ideen
-- [Entscheidungen](docs/decisions/README.md) und [Architektur](docs/architecture/README.md) – für Claude, englisch
-- [Pläne](plans/README.md) – ein Plan je Meilenstein
+Mehr dazu: [Spezifikation](docs/spec.md) (deutsch), [Entscheidungen](docs/decisions/README.md), [Architektur](docs/architecture/README.md) und [Pläne](plans/README.md) (englisch).
 
-## Grafik und Lizenzen
+## Lizenzen
 
 - Code: [0BSD](LICENSE)
-- Schrift: [VT323](https://fonts.google.com/specimen/VT323) von Peter Hull, SIL Open Font License 1.1 (`app/assets/fonts/`)
-- Grafiken: [Kenney](https://kenney.nl) – *Roguelike Characters* und *Roguelike/RPG Pack*, beide **CC0** (`app/assets/kenney/`). Namensnennung nicht nötig, aber gern gesehen: Danke, Kenney!
+- Grafiken: *Roguelike Characters* und *Roguelike/RPG Pack* von [Kenney](https://kenney.nl), CC0. Danke, Kenney!
+- Schrift: [VT323](https://fonts.google.com/specimen/VT323) von Peter Hull, [SIL Open Font License 1.1](app/assets/fonts/LICENSE-vt323.txt)
