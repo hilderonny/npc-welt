@@ -5,7 +5,10 @@ import { serve } from '../../scripts/serve.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-export async function startApp({ viewport = { width: 390, height: 844 } } = {}) {
+export async function startApp({
+  viewport = { width: 390, height: 844 },
+  deviceScaleFactor = 1,
+} = {}) {
   const server = await serve(0);
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
@@ -13,6 +16,7 @@ export async function startApp({ viewport = { width: 390, height: 844 } } = {}) 
     serviceWorkers: 'block',
     locale: 'de-DE',
     viewport,
+    deviceScaleFactor,
     acceptDownloads: true,
   });
   const errors = [];
