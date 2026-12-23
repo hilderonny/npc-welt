@@ -10,7 +10,8 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 | M2 | NPC basics: residents, needs, decisions, paths | – | done |
 | M3 | Observing: detail view, log, thinking bubble | – | done |
 | M4 | Speaking: events, templates, noise | `plans/M4-speech.md` | done |
-| M5 | Memory and learning: short/long-term memory, recognition, consolidation in sleep, weights per rule, relationships. Open: is the dialogue system (0028) part of it? | – | idea |
+| M5 | Memory and learning: short/long-term memory, recognition, consolidation in sleep, weights per rule, relationships. Stores knowledge usable by dialogues (0030) | – | idea |
+| M12 | Dialogue system: conversations carry knowledge (0028, 0030) | – | idea |
 | M6 | Skills: catalogue, practising, teaching, watching | – | idea |
 | M7 | Performance: simulation in a web worker, measurements on the phone | – | idea |
 | M8 | Look inside houses: tap a house, interior as its own small world | – | idea |
@@ -22,4 +23,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Structure and process follow `hilderonny/kiprojektvorlage` (0013). Next: continue the dialogue concept with the owner (0028, unconfirmed proposals are listed there), then plan M5.
+Structure and process follow `hilderonny/kiprojektvorlage` (0013). Next: plan M5. M12: unconfirmed proposals in 0028.

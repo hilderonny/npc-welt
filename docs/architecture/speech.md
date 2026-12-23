@@ -1,6 +1,6 @@
 # Speech, noise, conversations
 
-NPCs never talk directly: a speech act is an event `{ seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic }`, emitted with `ctx.emit` and delivered at the end of the tick (`events.mjs`).
+NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic }`, emitted with `ctx.emit` and delivered at the end of the tick (`events.mjs`).
 
 | Rule | Value |
 |---|---|
@@ -27,7 +27,7 @@ NPCs never talk directly: a speech act is an event `{ seq, tick, act, speaker, n
 ## Conversation
 State lives in the goal and is saved.
 
-- Initiator `greet` → `greet_back` → topic (`ask_activity`, `smalltalk`, `tell_need` from 50 % need; no topic twice) → answer (`answer_activity`, `smalltalk_reply`, `comment_need`) → … → `farewell` from both.
+- Initiator `greet` → `greet_back` → topic (`ask_activity`, `smalltalk`, `tell_need` from 50 % need; a topic repeats only when no other is left) → answer (`answer_activity`, `smalltalk_reply`, `comment_need`) → … → `farewell` from both.
 - Answer after 2–4 ticks, at least 6 ticks between own speech acts.
 - Timeout: 12 ticks (initiator), 20 (answering NPC).
 - Partner further than 3 tiles away or at another place → conversation ends.

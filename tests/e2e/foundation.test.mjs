@@ -87,7 +87,7 @@ test('an old save on the device is migrated on start, the world keeps running', 
       page.evaluate(() => document.querySelector('#app')._vnode.component.proxy.sim.tick);
     const t0 = await tick();
     await page.waitForTimeout(800);
-    assert.ok((await tick()) > t0, 'Simulation steht');
+    assert.ok((await tick()) > t0, 'simulation stands still');
     assert.deepEqual(app.errors, []);
   } finally {
     await app.close();

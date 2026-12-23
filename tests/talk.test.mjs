@@ -135,7 +135,7 @@ test('a save in the middle of a conversation resumes exactly', () => {
       (n) => n.state.goal?.action === 'talk' && n.state.goal.phase === 'act',
     );
   }
-  assert.ok(found, 'kein Gespräch zustande gekommen');
+  assert.ok(found, 'no conversation took place');
   const save = parseSave(serializeSave(createSave({ seed: world.seed, ...a.toSave() })));
   const b = new Simulation(new World(world.seed), { saved: save });
   for (let i = 0; i < 400; i++) {

@@ -33,8 +33,9 @@ export function createSave({
   return { format: FORMAT, version: SAVE_VERSION, seed: seed >>> 0, tick, camera, rng, npcs };
 }
 
-export function serializeSave(save) {
-  return JSON.stringify({ ...save, exportedAt: new Date().toISOString() });
+// exportedAt: ISO time from the caller (no clock in here), information only
+export function serializeSave(save, exportedAt = null) {
+  return JSON.stringify({ ...save, exportedAt });
 }
 
 function fail(msg) {

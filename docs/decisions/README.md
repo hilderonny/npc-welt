@@ -51,3 +51,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0027](0027-noise-is-wanted.md) | NPCs may talk at the same time; coping with noise is learned | accepted |
 | [0028](0028-simple-inner-language.md) | NPCs use a simple inner language, shown as full sentences | accepted |
 | [0029](0029-push-directly-to-main.md) | Work directly on `main` | accepted |
+| [0030](0030-dialogue-system-own-milestone.md) | The dialogue system is its own milestone right after M5 | accepted |

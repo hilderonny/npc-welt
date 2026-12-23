@@ -1,4 +1,5 @@
-// Small static server for development: serves app/ at http://127.0.0.1:PORT.
+// Small static server for development: serves app/ on all network interfaces, locally at
+// http://127.0.0.1:PORT, for a phone in the same network at the address of this computer.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

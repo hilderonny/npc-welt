@@ -56,7 +56,7 @@ test('range per volume; own speech act is not heard', () => {
     );
     assert.equal(me.state.heard.length, 0);
     assert.equal(me.state.noise, 0);
-    assert.equal(near.state.heard.length, 1, `Lautstärke ${volume}`);
+    assert.equal(near.state.heard.length, 1, `volume ${volume}`);
     assert.equal(far.state.heard.length, 0);
   }
 });

@@ -29,7 +29,7 @@ test('every tile id has a catalogue entry', () => {
 
 test('villages are deterministic, lie in their region and have stable ids', () => {
   const villages = someVillages(SEED, 6);
-  assert.ok(villages.length >= 3, 'zu wenige Dörfer');
+  assert.ok(villages.length >= 3, 'too few villages');
   for (const v of villages) {
     const again = villageLayout(SEED, v.rx, v.ry);
     assert.deepEqual(again.buildings, v.buildings);

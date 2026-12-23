@@ -27,7 +27,7 @@ test('tapping an NPC: camera follows, tapping beside it releases it', async () =
       await page.waitForTimeout(250);
       p = await visibleNpc(page);
     }
-    assert.ok(p, 'kein NPC sichtbar');
+    assert.ok(p, 'no NPC visible');
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(200); // next frame: camera has followed
     const follow = page.locator('[data-test="follow"]');

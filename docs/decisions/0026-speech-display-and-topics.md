@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-07
+- **Note:** talking about memories starts with M12, not M5 (0030)
 
 ## Context
 M4 introduced speaking before memory exists.

@@ -4,7 +4,7 @@ Static PWA in `app/`, no build step: `.mjs` modules loaded directly, Vue templat
 
 | Folder | Content | Rule |
 |---|---|---|
-| `app/js/core/` | `rng.mjs` (hash, random with storable state), `savegame.mjs` (format, migrations, check), `storage.mjs` (IndexedDB) | no clock, no `Math.random()` |
+| `app/js/core/` | `rng.mjs` (hash, random with storable state), `savegame.mjs` (format, migrations, check), `storage.mjs` (IndexedDB, the only browser access) | no clock, no `Math.random()` |
 | `app/js/world/` | `noise.mjs`, `biome.mjs`, `tiles.mjs` (ids, walkability), `village.mjs`, `generator.mjs` (chunks), `world.mjs` (cache, tile access), `character.mjs` (look) | pure, integers only |
 | `app/js/sim/` | `residents.mjs` (fixed traits), `path.mjs` (A*), `brain.mjs` (needs, scoring, goals, conversations, log), `events.mjs` (delivery, noise), `speech.mjs` (templates), `simulation.mjs` (ticks, live area), `describe.mjs` (texts of the detail view) | pure, testable in Node |
 | `app/js/render/` | `camera.mjs` (zoom, pan; pure), `renderer.mjs` (canvas) | displays only |
@@ -12,6 +12,6 @@ Static PWA in `app/`, no build step: `.mjs` modules loaded directly, Vue templat
 | `app/config/` | `world.json`, `villages.json`, `npcs.json` | preferred place for change requests |
 | `app/assets/` | Kenney tile sets, `tiles.json` (catalogue), font | see `graphics.md` |
 | `app/vendor/` | Vue global build | do not edit |
-| `scripts/` | `serve.mjs` (dev server), `gen-sw.mjs` (service worker) | |
+| `scripts/` | `serve.mjs` (dev server on all interfaces, so a phone in the same network can open it), `gen-sw.mjs` (service worker) | |
 
 Data flow: seed + `app/config/` → `World` and `residents()` (never stored) → `Simulation` (state, stored) → `main.mjs` → renderer and Vue.

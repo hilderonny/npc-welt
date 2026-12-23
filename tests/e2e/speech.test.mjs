@@ -23,8 +23,8 @@ test('NPCs speak: log contains the speech, dialogue bar appears', async () => {
       said = (await fastForward(page, 10)) || said;
       await page.waitForTimeout(50);
     }
-    assert.ok(said, 'niemand hat etwas gesagt');
-    assert.equal(await dialog.count(), 1, 'keine Dialogleiste');
+    assert.ok(said, 'nobody said anything');
+    assert.equal(await dialog.count(), 1, 'no dialogue bar');
     assert.match(await dialog.textContent(), /\S+.*:\s*\S+/s);
     assert.equal(await dialog.getAttribute('role'), 'status');
     assert.deepEqual(app.errors, []);

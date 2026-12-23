@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-23
+- **Note:** built as its own milestone M12 (0030)
 
 ## Context
 So far spoken sentences are decoration: listeners react to the speech act, not to the content. The owner wants a simple dialogue system in which conversations carry knowledge.
@@ -21,7 +22,7 @@ Full sentences look friendlier, and the bold words still show what the NPCs real
 - A neural network: a rule set is probably enough (assumption of the owner).
 
 ## Open proposals (by Claude, not confirmed by the owner)
-- Build it as part of M5; persons and places first, objects later.
+- Persons and places first, objects later.
 - The shown sentence claims no more than the internal words; inflected forms are bold too.
 - Fixed sentence patterns and three word classes.
 - Motives, triggers and reactions for dialogues, e.g. an NPC searches for someone and asks.

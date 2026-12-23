@@ -393,10 +393,11 @@ const App = {
       if (this.world) saveCurrent(this.currentSave()).catch(() => {});
     },
     exportSave() {
-      const blob = new Blob([serializeSave(this.currentSave())], { type: 'application/json' });
+      const now = new Date().toISOString();
+      const blob = new Blob([serializeSave(this.currentSave(), now)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `spielstand-${new Date().toISOString().slice(0, 10)}.npcwelt.json`;
+      a.download = `spielstand-${now.slice(0, 10)}.npcwelt.json`;
       a.click();
       URL.revokeObjectURL(a.href);
       this.message = 'Spielstand exportiert.';
