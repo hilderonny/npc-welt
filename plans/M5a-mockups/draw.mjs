@@ -1,3 +1,4 @@
+/* global document, window */
 // Draws the mockups for the "Erinnerungen" part of the detail view: starts the real app, stops the
 // simulation, replaces the body of the detail view. Usage: node plans/M5a-mockups/draw.mjs [folder]
 import { fileURLToPath } from 'node:url';
