@@ -1,6 +1,6 @@
 # 0033 – Memory fades faster and nameless faces can be mixed up
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-23
 
 ## Context
