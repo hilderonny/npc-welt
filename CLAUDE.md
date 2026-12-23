@@ -4,7 +4,7 @@
 Observation game (PWA): a huge pixel world generated from a seed, with villages and NPCs that decide, remember and learn. The owner only watches and requests changes; Claude implements them.
 Product spec (German, authoritative): `docs/spec.md`.
 
-**Start every session by reading `docs/status.md`.** Other docs only when needed (doc map).
+**Start every session by reading `docs/status.md`.** Others only when needed (doc map).
 
 ## Commands
 ```
@@ -16,9 +16,9 @@ npm run test:e2e   # UI in Chromium, after changes in app/
 ```
 
 ## Roles
-- The owner decides goals, scope and everything users see; Claude proposes and implements.
+- The owner decides goals, scope and everything users see; Claude proposes and implements. Answer briefly in German; never guess wishes.
 - Decisions in `docs/decisions/` are binding.
-- Missing detail: smallest sensible assumption, recorded as `assumption` (`docs/decisions/README.md`), continue. Ask only if a wrong guess is costly to undo.
+- Missing detail: smallest sensible assumption, recorded as `assumption`, continue. Ask only if a wrong guess is costly to undo.
 
 ## Workflow
 1. **Plan** with the owner: `/plan-milestone` writes `plans/Mx-<name>.md`.
@@ -36,7 +36,7 @@ One branch with a pull request per session (0012).
 - The reference hash in `tests/generator.test.mjs` changes only when announced: existing worlds change.
 - Id lists (`GROUND`, `OBJECTS`): append only.
 - Changed save structure → raise `SAVE_VERSION` and add a migration.
-- Relative URLs only (GitHub Pages); no CDN, no runtime dependencies.
+- Relative URLs only; no CDN, no runtime dependencies.
 - Status never by colour alone; controls have `aria-label`.
 - Testable rules get a test.
 - Language: everything Claude reads (docs, plans, code, comments, commits) is English; UI, NPC speech, `README.md` and `docs/spec.md` are German. Terms: `docs/glossary.md`.

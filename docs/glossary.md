@@ -21,6 +21,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Neugier, Geduld, Mut | `curiosity`, `patience`, `courage` | same as term | personality 0–100 |
 | Feldarbeit | `farming` (skill), `work` (action) | Feldarbeit | |
 | Sprechakt | `act` (`ACTS`) | – | kind of utterance |
+| Hulk-Sprache | inner language (0028) | bold words | minimal language NPCs use internally |
 | Gesprächigkeit | `talkiness` | – | factor in percent |
 | Zur Ruhe mahnen | `hush` | Zur Ruhe mahnen | loud call for quiet |
 | Denkblase, Lautsprecherblase | thinking bubble, speaker bubble | – | drawn above the head |

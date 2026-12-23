@@ -34,6 +34,17 @@ Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten
 - **Lernen je Regel/Handlung:** Belohnung ist die Verbesserung von Bedürfnissen und Stimmung seit Zielbeginn, begrenzt.
 - **Fähigkeiten** aus einem festen Katalog (Feldarbeit, Handel, Kochen …): lernen durch Erklärtbekommen, Zuschauen und Üben; Können steigt mit Übung und verblasst ohne.
 
+### Dialogsystem (noch nicht gebaut)
+Entschieden am 23.12.2026 ([0028](decisions/0028-simple-inner-language.md)):
+- Intern sprechen NPCs eine einfache „Hulk-Sprache“. Angezeigt werden vollständige deutsche Sätze, in denen die internen Wörter **fett** sind.
+- NPCs lügen nicht. Falsche Antworten durch veraltetes Wissen sind in Ordnung.
+
+Annahmen des Auftraggebers als Ausgangspunkt:
+- Fester, begrenzter Wortschatz; ein Wort hat genau eine Bedeutung; minimale Grammatik.
+- Kurze Dialoge („Wo Topf“ / „Topf Küche“).
+- Unbekannte Wörter werden gefiltert; bei Unverständnis folgt eine Rückfrage.
+- Ein Regelwerk reicht vermutlich, kein neuronales Netz.
+
 ### Spielstand
 - Bleibt im Gerät; Export und Import als Datei. Ein Import auf einem anderen Gerät setzt **exakt** an derselben Stelle fort. Zwei Durchläufe dürfen dagegen verschieden verlaufen, weil das Scrollen den Live-Bereich bestimmt.
 - Nach Konfigurationsänderungen bleibt er erhalten: Geänderte Eigenschaften gelten ab dem Neuladen, Gedächtnis, Log und Gelerntes bleiben; neue NPCs entstehen an ihrem Startort; entfernte verschwinden, Erinnerungen anderer an sie bleiben; umgezogene werden an den neuen Ort gesetzt.

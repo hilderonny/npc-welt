@@ -22,4 +22,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Structure and process follow `hilderonny/kiprojektvorlage` (0013). Nothing half-finished. Next: plan M5.
+Structure and process follow `hilderonny/kiprojektvorlage` (0013). Next: continue the dialogue concept with the owner (0028, unconfirmed proposals are listed there), then plan M5.
