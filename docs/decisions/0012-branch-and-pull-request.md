@@ -1,6 +1,6 @@
 # 0012 – Work on a branch with a pull request per session
 
-- **Status:** assumption
+- **Status:** superseded by 0029
 - **Date:** 2026-12-23
 
 ## Context

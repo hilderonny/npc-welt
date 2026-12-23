@@ -28,7 +28,7 @@ npm run test:e2e   # UI in Chromium, after changes in app/
 
 Small change requests need no plan: prefer `app/config/`, else code.
 One session per milestone; subagents only for the milestone-end review and broad research (0007).
-One branch with a pull request per session (0012).
+Push directly to `main`, no pull requests (0029).
 
 ## Rules
 - Every fact lives in one place.

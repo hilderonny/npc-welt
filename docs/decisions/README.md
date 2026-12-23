@@ -33,7 +33,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0009](0009-branching-asked-at-start.md) | Branching is asked at the start | accepted |
 | [0010](0010-mockups-for-ui-milestones.md) | UI milestones are planned with mockups stored in the repository | accepted |
 | [0011](0011-claude-projects.md) | Claude projects: the repository is the source | accepted |
-| [0012](0012-branch-and-pull-request.md) | Work on a branch with a pull request per session | assumption |
+| [0012](0012-branch-and-pull-request.md) | Work on a branch with a pull request per session | superseded by 0029 |
 | [0013](0013-adopt-project-template.md) | Structure and process follow the template kiprojektvorlage | accepted |
 | [0014](0014-observer-only.md) | The user only observes; the world changes only on request | accepted |
 | [0015](0015-npc-behaviour-from-npc-ki.md) | NPCs follow the basic ideas of npc-ki, without a language model | accepted |
@@ -50,3 +50,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0026](0026-speech-display-and-topics.md) | Speech: topics without memory, dialogue bar, medium talkiness | accepted |
 | [0027](0027-noise-is-wanted.md) | NPCs may talk at the same time; coping with noise is learned | accepted |
 | [0028](0028-simple-inner-language.md) | NPCs use a simple inner language, shown as full sentences | accepted |
+| [0029](0029-push-directly-to-main.md) | Work directly on `main` | accepted |
