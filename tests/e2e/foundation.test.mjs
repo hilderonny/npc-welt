@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { SAVE_VERSION } from '../../app/js/core/savegame.mjs';
 import { startApp } from './helpers.mjs';
 
 test('world is shown, zooming and panning work', async () => {
@@ -54,7 +55,7 @@ test('save is exported and survives a reload', async () => {
     assert.equal(save.format, 'npc-welt-save');
     assert.equal(save.camera.level, 1);
     // Residents of the start village are active and have a log
-    assert.equal(save.version, 3);
+    assert.equal(save.version, SAVE_VERSION);
     assert.ok(save.npcs.length > 0);
     assert.ok(save.tick > 0 && save.npcs.every((n) => n.log.length > 0));
     assert.deepEqual(app.errors, []);

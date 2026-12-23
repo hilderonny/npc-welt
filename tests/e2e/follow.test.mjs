@@ -46,7 +46,24 @@ test('tapping an NPC: camera follows, tapping beside it releases it', async () =
     const name = (await follow.textContent()).replace('Folgt:', '').trim();
     assert.equal((await page.locator('[data-test="detail-name"]').textContent()).trim(), name);
     assert.match(await detail.textContent(), /Durst.*%/s);
-    assert.ok((await page.locator('[data-test="log"] li').count()) > 0);
+    // Tabs: memories and thoughts; arrow keys switch, the lists have bullets instead of numbers
+    const tab = (label) => page.getByRole('tab', { name: label });
+    assert.equal(await tab('Zustand').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('[data-test="log"]').count(), 0);
+    await tab('Erinnerungen').click();
+    const places = page.locator('[data-test="places"]');
+    assert.match(await places.textContent(), /Zuhause.*Brunnen|Brunnen.*Zuhause/s);
+    assert.match(
+      await places.getByRole('img').first().getAttribute('aria-label'),
+      /^Erinnerung: Stärke [1-5] von 5$/,
+    );
+    assert.match(await detail.textContent(), /\d+ von 20/);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await tab('Gedanken').getAttribute('aria-selected'), 'true');
+    assert.equal(await tab('Gedanken').evaluate((el) => el === document.activeElement), true);
+    const log = page.locator('[data-test="log"] li');
+    assert.ok((await log.count()) > 0);
+    assert.match(await log.first().textContent(), /^•\D/);
     // Closing releases the NPC
     await page.click('button[aria-label="Detailansicht schließen"]');
     assert.equal(await detail.count(), 0);
@@ -58,6 +75,11 @@ test('tapping an NPC: camera follows, tapping beside it releases it', async () =
       await page.mouse.click(q.x, q.y);
       await page.waitForTimeout(200);
       assert.equal(await detail.count(), 1);
+      // The chosen tab stays
+      assert.equal(
+        await page.getByRole('tab', { name: 'Gedanken' }).getAttribute('aria-selected'),
+        'true',
+      );
       await page.mouse.click(30, 120);
       assert.equal(await detail.count(), 0);
     }

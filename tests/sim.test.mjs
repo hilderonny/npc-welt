@@ -1,17 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findPath } from '../app/js/sim/path.mjs';
+import { agoText, describeMemory } from '../app/js/sim/describe.mjs';
 import { residents } from '../app/js/sim/residents.mjs';
 import { Simulation, liveArea } from '../app/js/sim/simulation.mjs';
 import { createSave, parseSave, serializeSave } from '../app/js/core/savegame.mjs';
 import { World } from '../app/js/world/world.mjs';
+import { characterLayers } from './layers.mjs';
 
 const SEED = 20261204;
 
 function setup(npcOverrides = {}) {
   const world = new World(SEED);
   const v = world.nearestVillage(0, 0);
-  return { world, v, sim: new Simulation(world, { npcOverrides }), live: liveArea(v.x, v.y) };
+  return {
+    world,
+    v,
+    sim: new Simulation(world, { npcOverrides, characterLayers }),
+    live: liveArea(v.x, v.y),
+  };
 }
 
 test('path finding avoids obstacles and reports unreachable targets', () => {
@@ -94,7 +101,7 @@ test('same course for the same live area; a save resumes exactly', () => {
   // Export → import (as on another device) → continue
   const save = parseSave(serializeSave(createSave({ seed: SEED, ...a.sim.toSave() })));
   const world = new World(SEED);
-  const c = new Simulation(world, { saved: save });
+  const c = new Simulation(world, { saved: save, characterLayers });
   for (let i = 0; i < 600; i++) {
     a.sim.step(a.live);
     c.step(a.live);
@@ -107,17 +114,22 @@ test('removed NPCs are dropped from the save on load', () => {
   for (let i = 0; i < 5; i++) sim.step(live);
   const saved = sim.toSave();
   const gone = saved.npcs[0].id;
-  const c = new Simulation(new World(SEED), { saved, npcOverrides: { [gone]: { remove: true } } });
+  const c = new Simulation(new World(SEED), {
+    saved,
+    npcOverrides: { [gone]: { remove: true } },
+    characterLayers,
+  });
   assert.ok(!c.toSave().npcs.some((n) => n.id === gone));
   assert.equal(c.toSave().npcs.length, saved.npcs.length - 1);
 });
 
 test('detail view: texts, percentages, newest log first; thinking bubble after a decision', async () => {
   const { describeNpc, activityText } = await import('../app/js/sim/describe.mjs');
-  const { sim, live } = setup();
+  const { sim, live, v, world } = setup();
   for (let i = 0; i < 300; i++) sim.step(live);
   const { person, state } = [...sim.npcs()].find((n) => n.state.log.length > 2);
-  const d = describeNpc(person, state, { villageName: 'Testdorf', logLimit: 2 });
+  const village = world.village(v.rx, v.ry);
+  const d = describeNpc(person, state, { village, tick: sim.tick, logLimit: 2 });
   assert.equal(d.name, person.name);
   assert.deepEqual(
     d.needs.map((n) => n.label),
@@ -139,3 +151,121 @@ test('detail view: texts, percentages, newest log first; thinking bubble after a
 });
 
 const far = (v) => liveArea(v.x + 100000, v.y);
+
+test('memory: only the household is known at the start; sleep empties the short-term memory', () => {
+  const { sim, live, v } = setup();
+  sim.step(new Set());
+  sim.activateVillage(v.rx, v.ry);
+  for (const { person, state } of sim.npcs()) {
+    const mates = [...sim.people.values()].filter((p) => p.home === person.home && p !== person);
+    assert.deepEqual(
+      state.memory.persons.map((p) => p.name).sort(),
+      mates.map((p) => p.name).sort(),
+    );
+    assert.deepEqual(
+      state.memory.places.map((p) => p.place),
+      [person.home, `${person.village}:well`],
+    );
+  }
+  const slept = [];
+  const logged = new Map();
+  for (let i = 0; i < 4000; i++) {
+    sim.step(live);
+    for (const { person, state } of sim.npcs()) {
+      const last = state.log.at(-1);
+      if (
+        !/^Im Schlaf verarbeitet: \d+ Erinnerung(en)? gefestigt, \d+ vergessen\.$/.test(last.text)
+      )
+        continue;
+      if (logged.get(person.id) === last.t) continue;
+      logged.set(person.id, last.t);
+      assert.equal(state.memory.short.length, 0);
+      slept.push(person.id);
+    }
+  }
+  assert.ok(slept.length > 0);
+  // Names are learned from others
+  const learned = [...sim.npcs()].flatMap((n) =>
+    n.state.memory.persons.filter((p) => !p.household && p.name),
+  );
+  assert.ok(learned.length > 0);
+});
+
+test('a removed partner ends the saved conversation', () => {
+  const { sim, live } = setup();
+  sim.step(live);
+  const saved = sim.toSave();
+  const [a, b] = saved.npcs;
+  a.goal = { action: 'reply', phase: 'act', path: [], partner: b.id, partnerName: null };
+  a.heard = [{ act: 'greet', speaker: b.id, understood: true, intro: false, called: null }];
+  const load = (npcOverrides) =>
+    new Simulation(new World(SEED), { saved, npcOverrides, characterLayers }).states.get(a.id);
+  assert.equal(load({}).goal.partner, b.id);
+  assert.equal(load({}).heard.length, 1);
+  const alone = load({ [b.id]: { remove: true } });
+  assert.equal(alone.goal, null);
+  assert.deepEqual(alone.heard, []);
+});
+
+test('detail view: memories as text', () => {
+  const look = { body: [0, 0] };
+  const person = { home: 'village:0:0:house0' };
+  const village = {
+    id: 'village:0:0',
+    name: 'Testdorf',
+    x: 0,
+    y: 0,
+    buildings: [{ id: 'village:0:0:field0', type: 'field', x: 10, y: -2, w: 4, h: 4 }],
+  };
+  const known = (o) => ({ look, household: false, place: 'village:0:0:well', seen: 0, ...o });
+  const entry = (o) => ({ look: null, name: null, place: 'village:0:0:field0', ...o });
+  const m = describeMemory(
+    person,
+    {
+      persons: [
+        known({ name: 'Agnes', strength: 900 }),
+        known({ name: null, strength: 3000 }),
+        known({ name: 'Karl', strength: 9000, household: true, seen: 480 }),
+      ],
+      places: [
+        { place: 'village:0:0:field0', seen: 0, strength: 5000 },
+        { place: person.home, seen: 480, strength: 9000 },
+      ],
+      short: [
+        entry({ kind: 'did', action: 'work' }),
+        entry({ kind: 'seen', look }),
+        entry({ kind: 'noise', place: 'village:0:0:well' }),
+        entry({ kind: 'named', look, name: 'Gerda' }),
+        entry({ kind: 'talked', look, name: 'Gerda', place: 'village:0:0' }),
+      ],
+    },
+    village,
+    1440,
+  );
+  assert.deepEqual(
+    m.persons.map((p) => [p.name, p.text, p.dots]),
+    [
+      ['Karl', 'wohnt im selben Haus · vor 4 min', 5],
+      ['Unbekannt', 'am Brunnen · vor 6 min', 2],
+      ['Agnes?', 'am Brunnen · vor 6 min', 1],
+    ],
+  );
+  assert.deepEqual(
+    m.places.map((p) => p.name),
+    ['Zuhause', 'Feld im Osten'],
+  );
+  assert.deepEqual(m.short, [
+    'Mit Gerda in Testdorf geredet',
+    'Gerda kennengelernt',
+    'Lärm am Brunnen',
+    'Jemand Unbekanntes auf dem Feld gesehen',
+    'Auf dem Feld gearbeitet',
+  ]);
+  assert.deepEqual([0, 239, 240, 14399, 14400].map(agoText), [
+    'gerade eben',
+    'gerade eben',
+    'vor 1 min',
+    'vor 59 min',
+    'vor 1 h',
+  ]);
+});

@@ -12,4 +12,5 @@
 - `tests/app-files.test.mjs` forbids `Math.random()`, `Date.now()`, `new Date()` and `performance.now()` in `app/js/core/`, `app/js/world/`, `app/js/sim/`.
 - `tests/generator.test.mjs` holds the reference hash of a chunk, `tests/rng.test.mjs` fixed random values. A changed value means existing worlds change.
 - `tests/talk.test.mjs` runs conversations on a small field without a world; use it as a pattern for behaviour tests.
+- `tests/layers.mjs` provides the figure layers every `Simulation` needs.
 - E2E tests reach the simulation through the Vue instance (`tests/e2e/speech.test.mjs`) to fast-forward it.

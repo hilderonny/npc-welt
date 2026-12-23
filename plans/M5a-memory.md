@@ -1,5 +1,7 @@
 # M5a: Memory
 
+Done on 2026-12-23. Fading and mix-ups differ from the numbers below (0033); `docs/architecture/memory.md` describes what was built.
+
 ## 0. Read first
 1. `docs/status.md`, `docs/decisions/README.md` (open 0019, 0030, 0031, 0032), `docs/architecture/npcs.md`, `speech.md`, `savegame.md`, `ui.md`.
 2. Affected files: `app/js/sim/{brain,simulation,speech,events,describe}.mjs`, new `app/js/sim/memory.mjs`, `app/js/core/savegame.mjs`, `app/js/main.mjs`, `app/css/app.css`.
@@ -96,8 +98,8 @@ A check over 50 generated villages: about half of all residents have a look-alik
 New `docs/architecture/memory.md` with index row; `npcs.md`, `speech.md`, `savegame.md`, `ui.md`; `docs/glossary.md` (Kurzzeitgedächtnis, Langzeitgedächtnis, Wiedererkennen, Verarbeiten im Schlaf); note in 0026 that greetings now depend on memory; `docs/status.md`. `docs/spec.md`: remove "noch nicht gebaut" only for the built parts.
 
 ## 6. Acceptance
-- [ ] `npm run check` and `npm run test:e2e` green
-- [ ] In the running app: two strangers introduce themselves and greet by name later; memories change after sleep
-- [ ] An M4 save loads and continues
-- [ ] Detail view matches the mockup
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` and `npm run test:e2e` green
+- [x] In the running app: two strangers introduce themselves and greet by name later; memories change after sleep
+- [x] An M4 save loads and continues
+- [x] Detail view matches the mockup
+- [x] Docs and `docs/status.md` updated in the same commit

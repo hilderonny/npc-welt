@@ -1,7 +1,7 @@
 // Save: export/import as *.npcwelt.json. Contains everything needed to continue at exactly the
 // same point on another device (seed, simulation tick, random states, camera, NPCs).
 export const FORMAT = 'npc-welt-save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 // Migrations: MIGRATIONS[n] lifts a save from version n to n + 1
 export const MIGRATIONS = {
@@ -20,6 +20,19 @@ export const MIGRATIONS = {
       said: -100,
       hushed: -100,
     })),
+  }),
+  // v4 (M5a): memory; null = the simulation fills it, because only it knows the household
+  3: (data) => ({
+    ...data,
+    npcs: Array.isArray(data.npcs)
+      ? data.npcs.map((n) => ({
+          ...n,
+          memory: null,
+          heard: Array.isArray(n?.heard)
+            ? n.heard.map((h) => ({ ...h, intro: false, called: null }))
+            : [],
+        }))
+      : data.npcs,
   }),
 };
 
@@ -45,6 +58,33 @@ function fail(msg) {
 const isInt = (v) => Number.isInteger(v);
 const NEED_KEYS = ['thirst', 'hunger', 'fatigue', 'social', 'quiet'];
 
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isName = (v) => v === null || typeof v === 'string';
+const isLook = (v) =>
+  isObject(v) &&
+  Object.values(v).every((c) => Array.isArray(c) && c.length === 2 && c.every(isInt));
+const isKnown = (e) =>
+  isObject(e) && typeof e.place === 'string' && isInt(e.seen) && isInt(e.strength);
+
+function validMemory(m) {
+  if (m === null) return true;
+  if (!isObject(m) || ![m.short, m.persons, m.places].every(Array.isArray)) return false;
+  return (
+    m.short.every(
+      (e) =>
+        isObject(e) &&
+        [e.t, e.w, e.n].every(isInt) &&
+        [e.kind, e.place].every((v) => typeof v === 'string') &&
+        (e.look === null || isLook(e.look)) &&
+        isName(e.name),
+    ) &&
+    m.persons.every(
+      (p) => isKnown(p) && isLook(p.look) && isName(p.name) && typeof p.household === 'boolean',
+    ) &&
+    m.places.every(isKnown)
+  );
+}
+
 function checkNpc(n, i) {
   const where = `NPC ${i + 1}`;
   if (!n || typeof n.id !== 'string' || !/^npc:-?\d+:-?\d+:\d+$/.test(n.id)) fail(`${where}: Id`);
@@ -59,6 +99,7 @@ function checkNpc(n, i) {
     fail(`${where}: Daten`);
   if (n.goal !== null && (typeof n.goal !== 'object' || !Array.isArray(n.goal.path)))
     fail(`${where}: Ziel`);
+  if (!validMemory(n.memory)) fail(`${where}: Gedächtnis`);
 }
 
 // Fill M4 fields that are missing or null with start values (saves that a faulty version stored

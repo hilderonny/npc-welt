@@ -1,6 +1,6 @@
 # Speech, noise, conversations
 
-NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic }`, emitted with `ctx.emit` and delivered at the end of the tick (`events.mjs`).
+NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic, intro, called }`, emitted with `ctx.emit` and delivered at the end of the tick (`events.mjs`).
 
 | Rule | Value |
 |---|---|
@@ -36,8 +36,17 @@ State lives in the goal and is saved.
 - Mutual greeting: whoever has greeted and has the smaller id leads.
 - Walk to the partner: at most 120 ticks, three new attempts.
 
+### Names
+`intro` = the speaker says the own name, `called` = name used for the target or `null`. `goal.partnerName` is what the NPC believes (`null` = unknown). The dialogue bar shows real names, because it is the view of the observer.
+
+- Partner unknown, or just introduced to → `greet`/`greet_back` with `intro`.
+- Initiator receives an `intro` without having said the own name → `introduce`, answered by `introduce_reply`; no topic round.
+- Called by a wrong name in a greeting or answer → `correct_name` instead of the next sentence, answered by `introduce_reply` if the initiator corrects.
+- An understood `intro` to me stores the name, also while busy; a missed one does not.
+
 ## Templates (`speech.mjs`)
 - Per act at least 4 variants without a condition, plus variants with one: bad mood (mean of all needs ≥ 60 %), trait from a value, need.
-- Placeholders `{name}`, `{target}`, `{need}`, `{activity}`, `{place}`, `{village}`. German, informal village tone.
+- A variant with `{name}` is an introduction and used only with `intro`; `{target}` only when the name is known. Several conditions must all hold.
+- Placeholders `{name}`, `{target}`, `{called}`, `{need}`, `{activity}`, `{place}`, `{village}`. German, informal village tone.
 
 Talkiness: `app/config/world.json` → `"speech": { "talkiness": 100 }` (percent).

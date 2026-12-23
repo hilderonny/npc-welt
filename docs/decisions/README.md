@@ -54,3 +54,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0030](0030-dialogue-system-own-milestone.md) | The dialogue system is its own milestone right after M5 | accepted |
 | [0031](0031-memory-first-learning-second.md) | M5 is split; NPCs know only their household at first | accepted |
 | [0032](0032-detail-view-tabs.md) | Detail view with three tabs, memory strength as dots | accepted |
+| [0033](0033-memory-tuning.md) | Memory fades faster and nameless faces can be mixed up | assumption |

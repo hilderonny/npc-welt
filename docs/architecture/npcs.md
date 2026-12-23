@@ -1,6 +1,6 @@
 # NPCs
 
-Speaking has its own file: `speech.md`.
+Speaking: `speech.md`. Memory: `memory.md`.
 
 ## Residents (`residents.mjs`)
 - 1–3 per house, id `npc:rx:ry:i` (village region + running number), first name unique in the village, look from `lookSeed`, home = house id, own base rates of the needs.
@@ -22,13 +22,13 @@ Key = NPC id (shown in the detail view). Single traits are enough, the rest stay
 0–10000, shown in percent. Thirst, hunger and fatigue rise per tick (asleep: thirst and hunger at half speed; field work: faster). `social` and `quiet`: `speech.md`.
 
 ## Actions (`brain.mjs`)
-Score is an integer × learning weight / 1000; weights are fixed at 1000 until M5.
+Score is an integer × learning weight / 1000; weights are fixed at 1000 until M5b.
 
 | Action | Place | Score | Effect |
 |---|---|---|---|
 | `drink` | ring around the well | thirst²/10000 | thirst −400 per tick |
 | `eat` | at home (invisible) | hunger²/10000 | hunger −150 per tick |
-| `sleep` | at home | above 25 % fatigue: fatigue²/10000 | fatigue −40 per tick |
+| `sleep` | at home | above 25 % fatigue: fatigue²/10000 | fatigue −40 per tick; then consolidation |
 | `work` | random field tile, needs `farming` | 1500 + 20 × patience | 80–160 ticks |
 | `wander` | random point in the village | 600 + 15 × curiosity | then stands 10–30 ticks |
 | `rest` | here | 900 | 20–40 ticks |
@@ -39,4 +39,4 @@ Score is an integer × learning weight / 1000; weights are fixed at 1000 until M
 - **Paths:** A* on tiles (`path.mjs`), one tile per 2 ticks. Houses are entered through the tile in front of the door. No path → log entry, short wait.
 
 ## Log
-Plain German text with tick: scores when choosing, arrival, result, spoken and heard sentences. At most 200 entries per NPC.
+Plain German text with tick: scores when choosing, arrival, result, spoken and heard sentences, learned names, consolidation. Others appear by the name the NPC believes, else "jemand Unbekanntes". At most 200 entries per NPC.

@@ -1,9 +1,12 @@
 // Behaviour of an NPC per tick: needs rise, utility scoring with weighted randomness picks a goal
 // (with a minimum duration), the goal is carried out (walk there, act). Integers only.
 // Speaking (M4): heard speech arrives as state.heard from events.mjs, spoken goes out via ctx.emit.
+// Memory (M5a): state.memory, see memory.mjs. Others are known only by what is remembered.
 import { findPath } from './path.mjs';
-import { isqrt } from './events.mjs';
-import { say } from './speech.mjs';
+import { isqrt, obstacles } from './events.mjs';
+import { consolidate, recognise, remember } from './memory.mjs';
+import { placePhrase } from './places.mjs';
+import { say, someone, toSomeone, upper } from './speech.mjs';
 
 export const NEED_MAX = 10000;
 export const NEEDS = ['thirst', 'hunger', 'fatigue', 'social', 'quiet'];
@@ -19,6 +22,10 @@ const REPLY_TIMEOUT = 12; // how long the initiator waits for an answer
 const ANSWER_WAIT = 20; // how long the answering NPC waits for the next sentence
 const SAY_GAP = 6; // minimum ticks between two own speech acts
 const HUSH_GAP = 20; // minimum ticks between two calls for quiet
+const LOOK_TICKS = 20; // an NPC looks around this often
+const SIGHT = 8; // how far it recognises others (tiles)
+const NOISE_MEMORABLE = 5000; // need for quiet from which noise is remembered
+const MEMORABLE = new Set(['drink', 'eat', 'work']);
 const CONVERSATION = new Set(['talk', 'reply']);
 
 export const ACTIONS = {
@@ -38,6 +45,8 @@ export const ACTIONS = {
 // Answer of the addressed NPC per speech act
 const RESPONSE = {
   greet: 'greet_back',
+  introduce: 'introduce_reply',
+  correct_name: 'introduce_reply',
   ask_activity: 'answer_activity',
   tell_need: 'comment_need',
   smalltalk: 'smalltalk_reply',
@@ -83,6 +92,7 @@ export function initialState(person, start, rng) {
     heard: [], // heard in the last tick, processed in the next one
     said: -100, // tick of the last own speech act
     hushed: -100, // tick of the last call for quiet
+    memory: null, // set by the simulation, which knows the household
     goal: null,
     wait: 0,
     weights: Object.fromEntries(Object.keys(ACTIONS).map((a) => [a, 1000])),
@@ -203,6 +213,44 @@ function talkCandidates(person, state, ctx) {
 
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
+// Who does the NPC think this is? → name or null
+const nameFor = (state, ctx, id) => recognise(state.memory, ctx.lookOf(id))?.name ?? null;
+
+// Experience with another NPC, booked on whoever the NPC takes them for
+function rememberPerson(state, ctx, kind, id) {
+  const look = ctx.lookOf(id);
+  const who = recognise(state.memory, look) ?? { look };
+  remember(state.memory, { t: ctx.tick, kind, place: ctx.placeOf(state), ...who });
+}
+
+// Notice the awake NPCs in sight
+function lookAround(person, state, ctx) {
+  for (const o of ctx.nearby(state.x, state.y, SIGHT)) {
+    if (o.id === person.id || o.asleep || o.inside !== state.inside) continue;
+    if (o.inside ? o.home !== person.home : obstacles(ctx.isFree, state.x, state.y, o.x, o.y))
+      continue;
+    rememberPerson(state, ctx, 'seen', o.id);
+  }
+}
+
+// Fields of the goal that every conversation has (talk and reply)
+const conversation = (partner, partnerName) => ({
+  partner,
+  partnerName, // what the NPC believes, null = unknown
+  met: false, // the partner has said their name
+  introduced: false, // I have said mine
+  called: null, // wrong name I was called by
+  remembered: false, // conversation is in the memory
+  volume: 2,
+  turn: 0,
+  topics: [],
+  expect: false,
+  respond: null,
+  respondAt: 0,
+  last: null,
+  retries: 0,
+});
+
 // Goal "talk": choose a partner weighted by proximity, walk to a neighbouring tile
 function startTalk(person, state, ctx) {
   const list = talkCandidates(person, state, ctx);
@@ -212,9 +260,8 @@ function startTalk(person, state, ctx) {
   while (r >= weights[i]) r -= weights[i++];
   const partner = list[i];
   const g = {
+    ...conversation(partner.id, nameFor(state, ctx, partner.id)),
     action: 'talk',
-    partner: partner.id,
-    partnerName: partner.name,
     role: 'start',
     tx: partner.x,
     ty: partner.y,
@@ -223,25 +270,17 @@ function startTalk(person, state, ctx) {
     phase: 'walk',
     started: ctx.tick,
     until: 0,
-    volume: 2,
-    turn: 0,
     rounds: 1 + ctx.rng.int(person.personality.sociability >= 50 ? 3 : 2),
-    topics: [],
-    expect: false,
-    respond: null,
-    respondAt: 0,
-    last: null,
     waitUntil: 0,
-    retries: 0,
   };
   state.goal = g;
   if (!approach(state, ctx, partner)) {
-    log(state, ctx.tick, `Finde keinen Weg zu ${partner.name}.`);
+    log(state, ctx.tick, `Finde keinen Weg zu ${toSomeone(g.partnerName)}.`);
     state.goal = null;
     state.wait = 8;
     return;
   }
-  log(state, ctx.tick, `Möchte mit ${partner.name} reden.`);
+  log(state, ctx.tick, `Möchte mit ${toSomeone(g.partnerName)} reden.`);
 }
 
 // Path to a free tile next to the partner; false = unreachable
@@ -368,6 +407,7 @@ function act(person, state, ctx) {
 }
 
 function finish(state, ctx) {
+  const { memory } = state;
   const g = state.goal;
   const n = state.needs;
   const texts = {
@@ -378,6 +418,17 @@ function finish(state, ctx) {
     leave: `Hier ist es ruhiger (Lärm ${pct(state.noise)}).`,
   };
   if (texts[g.action]) log(state, ctx.tick, texts[g.action]);
+  if (MEMORABLE.has(g.action))
+    remember(memory, { t: ctx.tick, kind: 'did', place: ctx.placeOf(state), action: g.action });
+  if (g.action === 'sleep') {
+    const { strengthened, forgotten } = consolidate(memory);
+    const what = strengthened === 1 ? 'Erinnerung' : 'Erinnerungen';
+    log(
+      state,
+      ctx.tick,
+      `Im Schlaf verarbeitet: ${strengthened} ${what} gefestigt, ${forgotten} vergessen.`,
+    );
+  }
   state.goal = null;
 }
 
@@ -389,30 +440,36 @@ function topNeed(state) {
   return BODY.reduce((a, k) => (state.needs[k] > state.needs[a] ? k : a), BODY[0]);
 }
 
-function placeText(state, ctx) {
-  const v = ctx.village;
-  if (dist2(v, state) <= 25) return 'am Brunnen';
-  const onField = ctx.fields.some(
-    (f) => state.x >= f.x - 1 && state.x <= f.x + f.w && state.y >= f.y - 1 && state.y <= f.y + f.h,
-  );
-  return onField ? 'auf dem Feld' : `hier in ${v.name}`;
+function placeText(person, state, ctx) {
+  const place = ctx.placeOf(state);
+  const text = placePhrase(place, person, ctx.village.name);
+  return place === ctx.village.id ? `hier ${text}` : text;
 }
+
+// Does this sentence contain the speaker's own name?
+const isIntro = (act, g) =>
+  act === 'introduce' ||
+  act === 'correct_name' ||
+  ((act === 'greet' || act === 'greet_back') && (!g.partnerName || g.met));
 
 // Emit a speech act as an event into the world (delivered at the end of the tick)
 function speak(person, state, ctx, act, target, volume) {
   const need = topNeed(state);
   const g = state.goal;
+  const intro = Boolean(target) && isIntro(act, g);
   const vars = {
     name: person.name,
-    target: target ? ctx.nameOf(target) : '',
+    target: target ? g.partnerName : null,
+    intro,
+    called: g.called,
     need: NEED_LABEL[need],
     needKey: need,
     activity: DOING[g?.prev] || 'einfach so unterwegs',
-    place: placeText(state, ctx),
+    place: placeText(person, state, ctx),
     village: ctx.village.name,
     mood: mood(state),
   };
-  const text = say(act, vars, ctx.rng, person);
+  const { text, called } = say(act, vars, ctx.rng, person);
   ctx.emit({
     kind: 'speech',
     act,
@@ -426,11 +483,15 @@ function speak(person, state, ctx, act, target, volume) {
     volume,
     text,
     topic: TOPIC[act] || null,
+    intro,
+    called,
   });
+  if (intro) g.introduced = true;
   state.said = ctx.tick;
   state.needs.social = clamp(state.needs.social - 600);
   const loud = volume >= 3 ? ' (laut)' : volume <= 1 ? ' (leise)' : '';
-  log(state, ctx.tick, target ? `Sage zu ${vars.target}${loud}: „${text}“` : `Rufe: „${text}“`);
+  const to = toSomeone(vars.target);
+  log(state, ctx.tick, target ? `Sage zu ${to}${loud}: „${text}“` : `Rufe: „${text}“`);
 }
 
 function schedule(g, act, ctx) {
@@ -459,11 +520,12 @@ function perceive(person, state, ctx) {
   if (!heard.length) return;
   state.heard = [];
   for (const h of heard) {
+    const who = someone(nameFor(state, ctx, h.speaker)); // recognises voices like faces
     if (h.understood) {
-      log(state, ctx.tick, `Höre ${h.name}: „${h.text}“`);
+      log(state, ctx.tick, `Höre ${who}: „${h.text}“`);
       if (h.target === person.id) state.needs.social = clamp(state.needs.social - 300);
     } else {
-      log(state, ctx.tick, `Höre ${h.name} nur undeutlich (Lärm ${pct(state.noise)}).`);
+      log(state, ctx.tick, `Höre ${who} nur undeutlich (Lärm ${pct(state.noise)}).`);
     }
     react(person, state, ctx, h);
   }
@@ -478,34 +540,40 @@ function react(person, state, ctx, h) {
       g.volume = Math.max(1, g.volume - 1);
       log(state, ctx.tick, 'Jemand mahnt zur Ruhe – rede leiser.');
     } else {
-      log(state, ctx.tick, `Jemand mahnt zur Ruhe – Gespräch mit ${g.partnerName} beendet.`);
+      log(
+        state,
+        ctx.tick,
+        `Jemand mahnt zur Ruhe – Gespräch mit ${toSomeone(g.partnerName)} beendet.`,
+      );
       state.goal = null;
     }
     return;
   }
   if (h.target !== person.id) return;
+  if (h.understood && h.intro) learnName(state, ctx, h);
   if (talking && g.partner === h.speaker) {
-    converse(state, ctx, h);
+    converse(person, state, ctx, h);
     return;
   }
   if (h.act !== 'greet') return; // leftover of an earlier conversation
+  const name = nameFor(state, ctx, h.speaker);
+  const who = someone(name);
   if (talking) {
-    log(state, ctx.tick, `${h.name} spricht mich an, bin aber beschäftigt.`);
+    log(state, ctx.tick, `${upper(who)} spricht mich an, bin aber beschäftigt.`);
     return;
   }
   const urgent = BODY.find((k) => state.needs[k] >= URGENT);
   if (urgent) {
     const why = `${NEED_LABEL[urgent]} ${pct(state.needs[urgent])}`;
-    log(state, ctx.tick, `${h.name} spricht mich an, keine Zeit (${why}).`);
+    log(state, ctx.tick, `${upper(who)} spricht mich an, keine Zeit (${why}).`);
     return;
   }
-  if (g)
-    log(state, ctx.tick, `${ACTIONS[g.action].label} unterbrochen: ${h.name} spricht mich an.`);
+  if (g) log(state, ctx.tick, `${ACTIONS[g.action].label} unterbrochen: ${who} spricht mich an.`);
   state.wait = 0;
   state.goal = {
+    ...conversation(h.speaker, name),
+    met: h.understood && h.intro,
     action: 'reply',
-    partner: h.speaker,
-    partnerName: h.name,
     role: 'answer',
     tx: state.x,
     ty: state.y,
@@ -515,22 +583,43 @@ function react(person, state, ctx, h) {
     started: ctx.tick,
     until: 0,
     prev: g?.action ?? null,
-    volume: 2,
-    turn: 0,
     rounds: 0,
-    topics: [],
-    expect: false,
-    respond: null,
-    respondAt: 0,
-    last: null,
     waitUntil: ctx.tick + ANSWER_WAIT,
-    retries: 0,
   };
-  schedule(state.goal, h.understood ? 'greet_back' : 'ask_repeat', ctx);
+  const wrong = h.understood && wrongName(person, state.goal, h);
+  schedule(state.goal, !h.understood ? 'ask_repeat' : wrong ? 'correct_name' : 'greet_back', ctx);
+}
+
+// Somebody told me their name
+function learnName(state, ctx, h) {
+  if (nameFor(state, ctx, h.speaker) !== h.name)
+    log(state, ctx.tick, `Merke mir den Namen ${h.name}.`);
+  const look = ctx.lookOf(h.speaker); // the true look, even after a mix-up
+  const place = ctx.placeOf(state);
+  remember(state.memory, { t: ctx.tick, kind: 'named', place, look, name: h.name });
+  const g = state.goal;
+  if (g?.partner !== h.speaker) return;
+  g.partnerName = h.name;
+  g.met = true;
+}
+
+// Was I called by a wrong name? Then the goal keeps it for the correction
+function wrongName(person, g, h) {
+  if (!h.called || h.called === person.name) return false;
+  g.called = h.called;
+  return true;
+}
+
+// Once per conversation, after the first farewell
+function rememberTalk(state, ctx) {
+  const g = state.goal;
+  if (g.remembered) return;
+  g.remembered = true;
+  rememberPerson(state, ctx, 'talked', g.partner);
 }
 
 // Sentence of my own conversation partner to me
-function converse(state, ctx, h) {
+function converse(person, state, ctx, h) {
   const g = state.goal;
   if (!h.understood) {
     schedule(g, 'ask_repeat', ctx);
@@ -540,14 +629,18 @@ function converse(state, ctx, h) {
   if (h.act === 'ask_repeat') {
     if (!g.last) return;
     g.volume = Math.min(3, g.volume + 1);
-    log(state, ctx.tick, `${g.partnerName} versteht mich nicht – rede lauter.`);
+    log(state, ctx.tick, `${upper(someone(g.partnerName))} versteht mich nicht – rede lauter.`);
     schedule(g, g.last, ctx);
     return;
   }
   if (h.act === 'farewell') {
+    rememberTalk(state, ctx);
     schedule(g, 'farewell', ctx);
     return;
   }
+  // What matters more than the topic: my name was wrong, or the partner does not know it yet
+  const wrong = wrongName(person, g, h);
+  const names = wrong ? 'correct_name' : g.met && !g.introduced ? 'introduce' : null;
   if (g.role === 'start' && h.act === 'greet') {
     // Mutual greeting: whoever has already greeted and has the smaller id leads
     if (!g.last || h.speaker < state.id) {
@@ -558,17 +651,18 @@ function converse(state, ctx, h) {
       g.prev = null;
       g.expect = false;
       g.waitUntil = ctx.tick + ANSWER_WAIT;
-      if (!g.last) schedule(g, 'greet_back', ctx);
+      const act = g.last ? names : wrong ? 'correct_name' : 'greet_back';
+      if (act) schedule(g, act, ctx);
       return;
     }
   }
   if (g.role === 'start') {
     if (!g.expect) return;
     g.expect = false;
-    schedule(g, nextTopic(state, ctx), ctx);
+    schedule(g, names ?? nextTopic(state, ctx), ctx);
     return;
   }
-  const answer = RESPONSE[h.act];
+  const answer = wrong ? 'correct_name' : RESPONSE[h.act];
   if (answer) schedule(g, answer, ctx);
   g.waitUntil = ctx.tick + ANSWER_WAIT;
 }
@@ -583,7 +677,7 @@ function conversationStep(person, state, ctx) {
   const g = state.goal;
   const peer = ctx.peer(g.partner);
   if (peer && outOfReach(person, state, peer)) {
-    log(state, ctx.tick, `${g.partnerName} ist weg – Gespräch beendet.`);
+    log(state, ctx.tick, `${upper(someone(g.partnerName))} ist weg – Gespräch beendet.`);
     state.goal = null;
     return;
   }
@@ -594,7 +688,8 @@ function conversationStep(person, state, ctx) {
     speak(person, state, ctx, act, g.partner, g.volume);
     if (act !== 'ask_repeat') g.last = act;
     if (act === 'farewell') {
-      log(state, ctx.tick, `Gespräch mit ${g.partnerName} beendet.`);
+      rememberTalk(state, ctx);
+      log(state, ctx.tick, `Gespräch mit ${toSomeone(g.partnerName)} beendet.`);
       state.goal = null;
       return;
     }
@@ -603,7 +698,7 @@ function conversationStep(person, state, ctx) {
     return;
   }
   if (ctx.tick > g.waitUntil) {
-    log(state, ctx.tick, `${g.partnerName} antwortet nicht.`);
+    log(state, ctx.tick, `${upper(someone(g.partnerName))} antwortet nicht.`);
     state.goal = null;
   }
 }
@@ -613,7 +708,7 @@ function talkWalkStep(person, state, ctx) {
   const g = state.goal;
   const peer = ctx.peer(g.partner);
   if (peer?.talkingWith && peer.talkingWith !== person.id) {
-    log(state, ctx.tick, `${g.partnerName} ist beschäftigt.`);
+    log(state, ctx.tick, `${upper(someone(g.partnerName))} ist beschäftigt.`);
     state.goal = null;
     return;
   }
@@ -626,7 +721,7 @@ function talkWalkStep(person, state, ctx) {
     return;
   }
   if (ctx.tick - g.started > TALK_WALK_MAX) {
-    log(state, ctx.tick, `Erreiche ${g.partnerName} nicht, gebe auf.`);
+    log(state, ctx.tick, `Erreiche ${someone(g.partnerName)} nicht, gebe auf.`);
     state.goal = null;
     return;
   }
@@ -636,7 +731,7 @@ function talkWalkStep(person, state, ctx) {
   }
   // End of the path, the partner has moved on: try again
   if (!peer || g.retries >= 3 || !approach(state, ctx, peer)) {
-    log(state, ctx.tick, `${g.partnerName} ist weitergegangen, gebe auf.`);
+    log(state, ctx.tick, `${upper(someone(g.partnerName))} ist weitergegangen, gebe auf.`);
     state.goal = null;
     return;
   }
@@ -659,7 +754,7 @@ function walk(state, ctx) {
 }
 
 // One simulation tick for an NPC. ctx: tick, rng, isFree, canEnter, village, home, fields,
-// talkiness, emit(event), peer(id), nearby(x, y, r), nameOf(id)
+// talkiness, emit(event), peer(id), nearby(x, y, r), lookOf(id), placeOf(state)
 export function step(person, state, ctx) {
   const n = state.needs;
   const g = state.goal;
@@ -677,8 +772,14 @@ export function step(person, state, ctx) {
   if (!asleep) n.social = clamp(n.social + 2 + Math.trunc(p.sociability / 20));
   // Need for quiet rises with noise above the tolerance, otherwise falls (faster inside a house)
   const tolerance = (20 + (p.patience >> 1)) * 100;
+  const quietBefore = n.quiet;
   if (state.noise > tolerance) n.quiet = clamp(n.quiet + ((state.noise - tolerance) >> 2));
   else n.quiet = clamp(n.quiet - (state.inside ? 80 : 30));
+  if (quietBefore < NOISE_MEMORABLE && n.quiet >= NOISE_MEMORABLE)
+    remember(state.memory, { t: ctx.tick, kind: 'noise', place: ctx.placeOf(state) });
+  // Staggered by the number in the id
+  if (!asleep && (ctx.tick + Number(person.id.split(':')[3])) % LOOK_TICKS === 0)
+    lookAround(person, state, ctx);
 
   perceive(person, state, ctx);
   if (state.wait > 0) {

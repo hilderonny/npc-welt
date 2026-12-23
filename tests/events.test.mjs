@@ -45,6 +45,7 @@ test('isqrt and Bresenham obstacles', () => {
   assert.equal(obstacles(wall, 0, 0, 6, 0), 1);
   assert.equal(obstacles(wall, 0, 0, 3, 0), 0); // the end point does not count
   assert.equal(obstacles(open, 0, 0, 5, 7), 0);
+  assert.equal(obstacles(open, 2, 3, 2, 3), 0); // same tile
 });
 
 test('range per volume; own speech act is not heard', () => {

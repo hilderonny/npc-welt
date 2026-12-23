@@ -318,11 +318,76 @@ button:focus-visible,
 }
 .log li {
   display: grid;
-  grid-template-columns: 2ch 1fr;
+  grid-template-columns: 1ch 1fr;
   gap: 0.6ch;
 }
 .log .tick {
-  text-align: right;
   color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.tabs button {
+  padding: 7px 2px;
+}
+.tabs button[aria-selected='true'] {
+  background: var(--paper);
+  box-shadow:
+    0 -4px 0 var(--frame),
+    -2px 0 0 var(--frame),
+    2px 0 0 var(--frame);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.memory {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.memory li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  line-height: 1;
+}
+.memory.plain li {
+  grid-template-columns: 1fr auto;
+}
+.memory .portrait {
+  width: 48px;
+  height: 30px;
+}
+.memory .muted {
+  display: block;
+}
+/* Strength of a memory (decision 0032) */
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--ink-soft);
+}
+.dots i.on {
+  background: var(--ink-soft);
+}
+.fill {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin: 4px 0 8px;
+}
+.empty {
+  margin: 0;
+  color: var(--ink-soft);
 }

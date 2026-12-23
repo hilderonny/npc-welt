@@ -27,5 +27,9 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Denkblase, Lautsprecherblase | thinking bubble, speaker bubble | – | drawn above the head |
 | Dialogleiste | `dialog` | – | latest visible sentence |
 | Detailansicht | `detail` | – | lower half of the screen |
+| Kurzzeitgedächtnis | `memory.short` | Noch nicht verarbeitet | experiences since the last sleep |
+| Langzeitgedächtnis | `memory.persons`, `memory.places` | Personen, Orte | with strength, shown as dots |
+| Wiedererkennen | `recognise` | – | by look, can be a mix-up |
+| Verarbeiten im Schlaf | `consolidate` | Im Schlaf verarbeitet | strengthen, fade, forget |
 | Gedankenprotokoll | `log` | Gedanken | plain-text log per NPC |
 | Spielstand | save | Spielstand | |

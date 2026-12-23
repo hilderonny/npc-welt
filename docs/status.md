@@ -10,7 +10,7 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 | M2 | NPC basics: residents, needs, decisions, paths | – | done |
 | M3 | Observing: detail view, log, thinking bubble | – | done |
 | M4 | Speaking: events, templates, noise | `plans/M4-speech.md` | done |
-| M5a | Memory: remembering, recognition, consolidation in sleep (0031, 0032) | `plans/M5a-memory.md` | planned |
+| M5a | Memory: recognition, consolidation in sleep (0031, 0032) | `plans/M5a-memory.md` | done |
 | M5b | Learning: weights per rule, relationships (0031) | – | idea |
 | M12 | Dialogue system: conversations carry knowledge (0028, 0030) | – | idea |
 | M6 | Skills: catalogue, practising, teaching, watching | – | idea |
@@ -24,4 +24,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Structure and process follow `hilderonny/kiprojektvorlage` (0013). Next: implement M5a. M12: unconfirmed proposals in 0028.
+Structure and process follow `hilderonny/kiprojektvorlage` (0013). Next: plan M5b. Unconfirmed: 0033, proposals in 0028 (M12).

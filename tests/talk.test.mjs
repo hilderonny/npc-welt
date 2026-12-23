@@ -2,11 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState, step } from '../app/js/sim/brain.mjs';
+import { initialMemory, recognise } from '../app/js/sim/memory.mjs';
 import { deliver } from '../app/js/sim/events.mjs';
 import { Simulation, liveArea } from '../app/js/sim/simulation.mjs';
 import { createSave, parseSave, serializeSave } from '../app/js/core/savegame.mjs';
 import { Rng } from '../app/js/core/rng.mjs';
 import { World } from '../app/js/world/world.mjs';
+import { characterLayers } from './layers.mjs';
 
 const person = (id, name, traits = {}) => ({
   id,
@@ -19,15 +21,36 @@ const person = (id, name, traits = {}) => ({
   home: 'house:0:0:0',
 });
 
-// Two NPCs side by side: Alma wants to talk, Bruno rests for a long time
-function duo({ noisyBruno = false } = {}) {
+const LOOKS = [
+  { body: [0, 0], hair: [19, 0], legs: [3, 0] },
+  { body: [1, 1], torso: [6, 0] },
+];
+const entry = (look, name, o = {}) => ({
+  look,
+  name,
+  household: false,
+  place: 'village:0:0',
+  seen: 0,
+  strength: 8000,
+  from: 'self',
+  ...o,
+});
+
+// Two NPCs side by side: Alma wants to talk, Bruno rests for a long time.
+// known: persons in the long-term memory of Alma and Bruno (default: they know each other)
+function duo({ noisyBruno = false, known, seed = 0 } = {}) {
   const people = [person('npc:0:0:0', 'Alma', { sociability: 100 }), person('npc:0:0:1', 'Bruno')];
-  const rngs = people.map((p, i) => new Rng(100 + i));
+  const rngs = people.map((p, i) => new Rng(100 + i + 10 * seed));
   const states = people.map((p, i) => initialState(p, { x: i, y: 0 }, rngs[i]));
   for (const s of states) s.needs = { thirst: 0, hunger: 0, fatigue: 0, social: 0, quiet: 0 };
+  const persons = known ?? [[entry(LOOKS[1], 'Bruno')], [entry(LOOKS[0], 'Alma')]];
+  states.forEach((s, i) => {
+    s.memory = initialMemory({ tick: 0, home: people[i].home, housemates: [], places: [] });
+    s.memory.persons = persons[i];
+  });
   states[0].needs.social = 10000;
   states[1].goal = { action: 'rest', phase: 'act', path: [], started: 0, until: 10000 };
-  const village = { x: 50, y: 50, name: 'Testdorf', buildings: [] };
+  const village = { id: 'village:0:0', x: 50, y: 50, name: 'Testdorf', buildings: [] };
   const frozen = new Set();
   const spoken = [];
   const info = (i) => {
@@ -65,7 +88,8 @@ function duo({ noisyBruno = false } = {}) {
           emit: (ev) => events.push({ ...ev, seq: events.length, tick }),
           peer: (id) => (frozen.has(index(id)) ? null : info(index(id))),
           nearby: () => [0, 1].filter((j) => !frozen.has(j)).map(info),
-          nameOf: (id) => people[index(id)].name,
+          lookOf: (id) => LOOKS[index(id)],
+          placeOf: () => 'village:0:0',
         });
       }
       if (noisyBruno) states[1].noise = 10000;
@@ -127,7 +151,7 @@ test('a save in the middle of a conversation resumes exactly', () => {
   const world = new World(20261204);
   const v = world.nearestVillage(0, 0);
   const live = liveArea(v.x, v.y);
-  const a = new Simulation(world);
+  const a = new Simulation(world, { characterLayers });
   let found = false;
   for (let i = 0; i < 5000 && !found; i++) {
     a.step(live);
@@ -137,10 +161,109 @@ test('a save in the middle of a conversation resumes exactly', () => {
   }
   assert.ok(found, 'no conversation took place');
   const save = parseSave(serializeSave(createSave({ seed: world.seed, ...a.toSave() })));
-  const b = new Simulation(new World(world.seed), { saved: save });
+  const b = new Simulation(new World(world.seed), { saved: save, characterLayers });
   for (let i = 0; i < 400; i++) {
     a.step(live);
     b.step(live);
   }
   assert.deepEqual(b.toSave(), a.toSave());
+});
+
+const nameIn = (d, i, look) => recognise(d.states[i].memory, look)?.name ?? null;
+const acts = (d) => d.spoken.map((e) => `${e.name[0]}:${e.act}`);
+
+test('strangers introduce themselves and know the names afterwards', () => {
+  const d = duo({ known: [[], []] });
+  d.run(120);
+  assert.deepEqual(acts(d).slice(0, 2), ['A:greet', 'B:greet_back']);
+  assert.ok(d.spoken[0].intro && d.spoken[1].intro);
+  assert.ok(!acts(d).some((a) => a.endsWith(':introduce')));
+  assert.match(d.text(0), /Möchte mit jemand Unbekanntem reden/);
+  assert.match(d.text(1), /Höre jemand Unbekanntes: „.*Alma/);
+  assert.match(d.text(1), /Merke mir den Namen Alma\./);
+  assert.equal(nameIn(d, 0, LOOKS[1]), 'Bruno');
+  assert.equal(nameIn(d, 1, LOOKS[0]), 'Alma');
+  for (const s of d.states) {
+    assert.equal(s.memory.short.filter((e) => e.kind === 'named').length, 1);
+    const [talk] = s.memory.short.filter((e) => e.kind === 'talked');
+    assert.equal(talk.n, 1); // both farewells are one conversation
+  }
+});
+
+test('one-sided acquaintance: the initiator introduces itself afterwards', () => {
+  const d = duo({ known: [[entry(LOOKS[1], 'Bruno')], []] });
+  d.run(120);
+  assert.deepEqual(acts(d).slice(0, 4), [
+    'A:greet',
+    'B:greet_back',
+    'A:introduce',
+    'B:introduce_reply',
+  ]);
+  assert.equal(d.spoken[0].called, 'Bruno');
+  assert.equal(nameIn(d, 1, LOOKS[0]), 'Alma');
+  assert.match(acts(d)[4], /^A:(ask_activity|smalltalk|tell_need)$/);
+});
+
+test('a missed introduction leaves the name unknown', () => {
+  const d = duo({ known: [[], []] });
+  d.run(1);
+  while (!d.spoken.length) d.run(1);
+  d.states[1].heard[0].understood = false;
+  d.run(5);
+  assert.match(d.text(1), /Höre jemand Unbekanntes nur undeutlich/);
+  assert.equal(nameIn(d, 1, LOOKS[0]), null);
+  // The repetition is an introduction again
+  d.run(40);
+  assert.equal(d.spoken.filter((e) => e.act === 'greet' && e.intro).length, 2);
+  assert.equal(nameIn(d, 1, LOOKS[0]), 'Alma');
+});
+
+test('a wrong name after a mix-up is corrected', () => {
+  // Agnes looks similar to Bruno (only the torso differs) and is almost forgotten
+  const agnes = { body: [1, 1], torso: [6, 1] };
+  const d = duo({
+    known: [[entry(agnes, 'Agnes', { strength: 1500 })], [entry(LOOKS[0], 'Alma')]],
+  });
+  d.run(120);
+  assert.equal(d.spoken[0].called, 'Agnes');
+  assert.equal(d.spoken[1].act, 'correct_name');
+  assert.match(d.spoken[1].text, /Bruno/);
+  assert.equal(nameIn(d, 0, LOOKS[1]), 'Bruno');
+  assert.ok(
+    d.spoken
+      .filter((e) => e.speaker === 'npc:0:0:0')
+      .slice(1)
+      .every((e) => e.called !== 'Agnes'),
+  );
+  assert.ok(acts(d).filter((a) => a.endsWith('farewell')).length >= 2);
+});
+
+test('the initiator corrects a wrong name in the answer', () => {
+  const agnes = { body: [0, 0], hair: [19, 0], legs: [3, 1] };
+  let corrected = 0;
+  for (let k = 0; k < 8; k++) {
+    const d = duo({
+      seed: k,
+      known: [[entry(LOOKS[1], 'Bruno')], [entry(agnes, 'Agnes', { strength: 1500 })]],
+    });
+    d.run(120);
+    if (d.spoken[1].called !== 'Agnes') continue; // variant without a name
+    corrected++;
+    assert.deepEqual(acts(d).slice(2, 4), ['A:correct_name', 'B:introduce_reply']);
+    assert.equal(nameIn(d, 1, LOOKS[0]), 'Alma');
+  }
+  assert.ok(corrected > 0);
+});
+
+test('mutual greeting of strangers: both learn the name, the conversation goes on', () => {
+  const d = duo({ known: [[], []] });
+  d.run(1);
+  const { goal } = d.states[0];
+  assert.equal(goal.action, 'talk');
+  d.states[1].goal = { ...structuredClone(goal), partner: 'npc:0:0:0' };
+  d.run(120);
+  assert.deepEqual(acts(d).slice(0, 2).sort(), ['A:greet', 'B:greet']);
+  assert.equal(nameIn(d, 0, LOOKS[1]), 'Bruno');
+  assert.equal(nameIn(d, 1, LOOKS[0]), 'Alma');
+  assert.ok(acts(d).filter((a) => a.endsWith('farewell')).length >= 2);
 });

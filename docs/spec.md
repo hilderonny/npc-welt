@@ -16,7 +16,7 @@ Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten
 
 ### Beobachten
 - Verschieben per Wischen, drei Zoomstufen über zwei Knöpfe (kein Zwei-Finger-Zoom): Normal, Chunkübersicht, Global (nicht live).
-- NPC antippen: Die Kamera folgt, die Detailansicht in der unteren Bildschirmhälfte zeigt Eigenschaften, Bedürfnisse und das Gedankenprotokoll in Klartext.
+- NPC antippen: Die Kamera folgt, die Detailansicht in der unteren Bildschirmhälfte zeigt Eigenschaften, Bedürfnisse, Erinnerungen und das Gedankenprotokoll in Klartext.
 - Denken: Sprechblase „…“. Sprechen: Dialogleiste unten mit Porträt und Name, nur für sichtbare NPCs, nur der neueste Satz; Lautsprecherblase am Sprecher. Die vollständige Historie steht im Log.
 
 ### NPCs
@@ -26,7 +26,7 @@ Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten
 - **Keine direkte Kommunikation:** Alles läuft als Ereignis durch die Welt, die Reichweite, Sichtlinie und Lautstärke regelt.
 - **Lärm:** Durcheinanderreden ist gewollt. Lärm stört Ruhe und Verstehen; NPCs können weggehen, zur Ruhe mahnen, lauter reden oder abwarten. Was hilft, sollen sie lernen; ob sie sich koordinieren, soll sich zeigen und nicht vorgegeben sein.
 
-### Gedächtnis und Lernen (noch nicht gebaut)
+### Gedächtnis und Lernen (Lernen noch nicht gebaut)
 - **Kurzzeitgedächtnis:** Ringpuffer mit Bedeutung. **Langzeitgedächtnis:** Einträge zu Personen, Orten, Gebäuden und Gegenständen mit Sympathie, Vertrauen, Gefahr, Bedeutung, zuletzt gesehen. Begrenzte Kapazität; Bedeutendes bleibt länger.
 - **Konsolidierung im Schlaf:** verwerfen, verdichten, abklingen, festigen; hier werden Lerngewichte verrechnet. Bei zu wenig Schlaf läuft das Kurzzeitgedächtnis voll und Schwaches geht verloren.
 - **Wiedererkennen** über Merkmale (Aussehen); Verwechslungen sind erlaubt.

@@ -3,9 +3,12 @@
 // their village is live for the first time; their state goes into the save.
 import { Rng, hash32 } from '../core/rng.mjs';
 import { CHUNK_SIZE, isWalkable } from '../world/tiles.mjs';
+import { appearanceFromSeed } from '../world/character.mjs';
 import { REGION_CHUNKS } from '../world/village.mjs';
 import { initialState, log, step } from './brain.mjs';
 import { deliver } from './events.mjs';
+import { initialMemory, recognise } from './memory.mjs';
+import { placeOf } from './places.mjs';
 import { residents } from './residents.mjs';
 
 export const TICK_MS = 250; // 4 ticks per second
@@ -29,8 +32,11 @@ export function liveArea(x, y) {
 export class Simulation {
   // saved: { tick, npcs } from the save; npcOverrides from app/config/npcs.json
   // talkiness in percent (app/config/world.json → speech.talkiness)
-  constructor(world, { saved = null, npcOverrides = {}, talkiness = 100 } = {}) {
+  // characterLayers from tiles.json: NPCs recognise each other by their look
+  constructor(world, { saved = null, npcOverrides = {}, talkiness = 100, characterLayers }) {
     this.world = world;
+    this.characterLayers = characterLayers;
+    this.looks = new Map(); // id → layers of the figure
     this.talkiness = talkiness;
     this.recentSpeech = []; // latest speech events (display only, not in the save)
     this.spoke = new Map(); // id → { tick, volume } of the last speech act (speaker bubble)
@@ -42,12 +48,25 @@ export class Simulation {
     this.activeVillages = new Set();
     this.thoughts = new Map(); // id → tick of the last decision (thinking bubble)
     this.moves = new Map(); // last movement per NPC {fx, fy, tick} (only for smooth drawing)
-    const villageOf = (id) => id.split(':').slice(1, 3).map(Number);
+    // All villages first: a conversation may cross the border of a village
     for (const s of saved?.npcs || []) {
-      const [rx, ry] = villageOf(s.id);
+      const [rx, ry] = s.id.split(':').slice(1, 3).map(Number);
       this.activateVillage(rx, ry, false);
+    }
+    for (const s of saved?.npcs || []) {
       if (!this.people.has(s.id)) continue; // removed (configuration) → dropped
-      this.states.set(s.id, structuredClone(s));
+      const state = structuredClone(s);
+      this.states.set(s.id, state);
+      // Whoever was removed (configuration) can no longer be a partner or be heard
+      if (state.goal?.partner && !this.people.has(state.goal.partner)) state.goal = null;
+      state.heard = state.heard.filter((h) => this.people.has(h.speaker));
+      if (!state.memory) {
+        // Save from before M5a: the NPC knows only its household again
+        state.memory = this.firstMemory(this.people.get(s.id));
+        const g = state.goal;
+        if (g?.partner)
+          g.partnerName = recognise(state.memory, this.lookOf(g.partner))?.name ?? null;
+      }
       this.rngs.set(s.id, Rng.fromState(s.rng));
     }
   }
@@ -59,7 +78,10 @@ export class Simulation {
     if (!village) return;
     if (!this.activeVillages.has(key)) {
       this.activeVillages.add(key);
-      for (const p of residents(this.world.seed, village, this.overrides)) this.people.set(p.id, p);
+      for (const p of residents(this.world.seed, village, this.overrides)) {
+        this.people.set(p.id, p);
+        this.looks.set(p.id, appearanceFromSeed(p.lookSeed, this.characterLayers));
+      }
     }
     if (!create) return;
     for (const p of this.people.values()) {
@@ -68,10 +90,24 @@ export class Simulation {
       const rng = new Rng(hash32(this.world.seed, 809, ...p.id.split(':').slice(1).map(Number)));
       const start = { x: home.door.x, y: home.door.y + 1 };
       const state = initialState(p, start, rng);
+      state.memory = this.firstMemory(p);
       log(state, this.tickCount, `Wache in ${village.name} auf.`);
       this.states.set(p.id, state);
       this.rngs.set(p.id, rng);
     }
+  }
+
+  // An NPC starts out knowing its housemates, its home and the well
+  firstMemory(person) {
+    const housemates = [...this.people.values()]
+      .filter((o) => o.home === person.home && o.id !== person.id)
+      .map((o) => ({ look: this.lookOf(o.id), name: o.name }));
+    const places = [person.home, `${person.village}:well`];
+    return initialMemory({ tick: this.tickCount, home: person.home, housemates, places });
+  }
+
+  lookOf(id) {
+    return this.looks.get(id);
   }
 
   get tick() {
@@ -108,7 +144,6 @@ export class Simulation {
       }
       return list;
     };
-    const nameOf = (id) => this.people.get(id)?.name || '?';
     for (const id of ids) {
       const state = this.states.get(id);
       if (!isLive(state)) continue;
@@ -128,7 +163,8 @@ export class Simulation {
         emit,
         peer,
         nearby,
-        nameOf,
+        lookOf: (other) => this.lookOf(other),
+        placeOf: (s) => placeOf(person, s, village),
       });
       if (state.x !== fx || state.y !== fy) this.moves.set(id, { fx, fy, tick: this.tickCount });
       if (state.goal?.started === this.tickCount) this.thoughts.set(id, this.tickCount);

@@ -1,6 +1,5 @@
 // Start: load configuration and graphics, resume the save, show the world.
 import { World } from './world/world.mjs';
-import { appearanceFromSeed } from './world/character.mjs';
 import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
 import { WALK_TICKS } from './sim/brain.mjs';
 import {
@@ -29,7 +28,27 @@ async function loadJson(url) {
   return res.json();
 }
 
+const TABS = [
+  { id: 'state', label: 'Zustand' },
+  { id: 'memory', label: 'Erinnerungen' },
+  { id: 'log', label: 'Gedanken' },
+];
+
+// Strength of a memory: five dots, filled = strong
+const StrengthDots = {
+  props: { value: { type: Number, required: true } },
+  template: /*html*/ `
+    <span class="dots" role="img" :aria-label="'Erinnerung: Stärke ' + value + ' von 5'">
+      <i v-for="i in 5" :key="i" :class="{ on: i <= value }"></i>
+    </span>`,
+};
+
 const App = {
+  components: { StrengthDots },
+  directives: {
+    // v-portrait="look" draws a figure into the canvas (the list key contains the look)
+    portrait: (el, { value, instance }) => instance.renderer.drawPortrait(el, value),
+  },
   template: /*html*/ `
     <canvas ref="canvas" class="world" aria-label="Spielwelt"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
@@ -59,7 +78,13 @@ const App = {
           </div>
           <button type="button" class="close" aria-label="Detailansicht schließen" title="Schließen" @click="setFollow(null)">×</button>
         </header>
-        <div class="detail-body">
+        <div class="tabs" role="tablist" aria-label="Bereiche der Detailansicht" @keydown="tabKey">
+          <button v-for="t in tabs" :key="t.id" :id="'tab-' + t.id" type="button" role="tab"
+            :aria-selected="tab === t.id" :tabindex="tab === t.id ? 0 : -1" aria-controls="tabpanel"
+            @click="tab = t.id">{{ t.label }}</button>
+        </div>
+        <div :key="tab + detail.id" id="tabpanel" class="detail-body" role="tabpanel" tabindex="0" :aria-labelledby="'tab-' + tab">
+          <template v-if="tab === 'state'">
           <ul class="needs" aria-label="Bedürfnisse">
             <li v-for="n in detail.needs" :key="n.key">
               <span class="need-label">{{ n.label }}</span>
@@ -71,10 +96,36 @@ const App = {
             <span v-for="t in detail.traits" :key="t.key">{{ t.label }} {{ t.value }}</span>
             <span v-for="s in detail.skills" :key="s.key">Fähigkeit {{ s.label }} {{ s.value }}</span>
           </p>
-          <h2>Gedanken</h2>
-          <ol class="log" data-test="log">
-            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick" :title="'Schritt ' + e.t">{{ i + 1 }}</span><span>{{ e.text }}</span></li>
-          </ol>
+          </template>
+          <template v-else-if="tab === 'memory'">
+            <h2>Personen ({{ detail.memory.persons.length }})</h2>
+            <ul class="memory" data-test="persons">
+              <li v-for="p in detail.memory.persons" :key="p.key">
+                <canvas v-portrait="p.look" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+                <span>{{ p.name }}<span class="muted">{{ p.text }}</span></span>
+                <strength-dots :value="p.dots"></strength-dots>
+              </li>
+            </ul>
+            <h2>Orte ({{ detail.memory.places.length }})</h2>
+            <ul class="memory plain" data-test="places">
+              <li v-for="p in detail.memory.places" :key="p.key">
+                <span>{{ p.name }}<span class="muted">{{ p.text }}</span></span>
+                <strength-dots :value="p.dots"></strength-dots>
+              </li>
+            </ul>
+            <h2>Noch nicht verarbeitet</h2>
+            <div class="fill">
+              <span class="bar-track" aria-hidden="true"><span class="bar-fill" :style="{ width: (detail.memory.short.length * 100) / detail.memory.shortMax + '%' }"></span></span>
+              <span>{{ detail.memory.short.length }} von {{ detail.memory.shortMax }}</span>
+            </div>
+            <ul v-if="detail.memory.short.length" class="log" data-test="short">
+              <li v-for="(text, i) in detail.memory.short" :key="i"><span class="tick" aria-hidden="true">•</span><span>{{ text }}</span></li>
+            </ul>
+            <p v-else class="empty">Nichts Neues seit dem letzten Schlaf.</p>
+          </template>
+          <ul v-else class="log" data-test="log">
+            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick" aria-hidden="true">•</span><span>{{ e.text }}</span></li>
+          </ul>
         </div>
       </section>
       <section v-if="dialog" class="dialog" :class="{ raised: detail }" role="status" aria-live="polite" aria-label="Dialog" data-test="dialog">
@@ -99,6 +150,8 @@ const App = {
       seed: 0,
       ready: 0,
       detail: null, // content of the detail view (describeNpc) of the followed NPC
+      tabs: TABS,
+      tab: TABS[0].id, // stays when another NPC is selected
       follow: null, // id of the NPC the camera follows
       followName: '',
       dialog: null, // latest sentence of a visible NPC (dialogue bar)
@@ -165,9 +218,9 @@ const App = {
           saved: save,
           npcOverrides: this.npcOverrides,
           talkiness: this.config.speech?.talkiness ?? 100,
+          characterLayers: assets.tiles.characterLayers,
         }),
       );
-      this.looks = new Map();
       this.cam = { ...save.camera };
       if (fresh) {
         const v = this.world.nearestVillage(0, 0) || { x: 0, y: 0 };
@@ -248,16 +301,11 @@ const App = {
         const [px, py] = m
           ? [m.fx + (state.x - m.fx) * t, m.fy + (state.y - m.fy) * t]
           : [state.x, state.y];
-        let look = this.looks.get(person.id);
-        if (!look) {
-          look = appearanceFromSeed(person.lookSeed, this.tiles.characterLayers);
-          this.looks.set(person.id, look);
-        }
         list.push({
           id: person.id,
           x: px,
           y: py,
-          look,
+          look: this.sim.lookOf(person.id),
           inside: state.inside,
           selected: person.id === this.follow,
           thinking: this.sim.isThinking(person.id),
@@ -302,7 +350,7 @@ const App = {
       };
       this.$nextTick(() => {
         const c = this.$refs.dialogPortrait;
-        const look = this.looks.get(found.speaker);
+        const look = this.sim.lookOf(found.speaker);
         if (c && look) this.renderer.drawPortrait(c, look);
       });
     },
@@ -377,13 +425,23 @@ const App = {
       const [, rx, ry] = person.village.split(':').map(Number);
       const isNew = this.detail?.id !== person.id;
       this.detail = describeNpc(person, state, {
-        villageName: this.world.village(rx, ry)?.name || '',
+        village: this.world.village(rx, ry),
+        tick: this.sim.tick,
       });
       if (isNew) this.$nextTick(() => this.drawPortrait(person));
     },
+    // Arrow keys switch the tab
+    tabKey(e) {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const i = TABS.findIndex((t) => t.id === this.tab);
+      this.tab = TABS[(i + step + TABS.length) % TABS.length].id;
+      e.currentTarget.querySelector(`#tab-${this.tab}`).focus();
+    },
     drawPortrait(person) {
       const c = this.$refs.portrait;
-      const look = this.looks.get(person.id);
+      const look = this.sim.lookOf(person.id);
       if (c && look) this.renderer.drawPortrait(c, look);
     },
     currentSave() {

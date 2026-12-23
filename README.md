@@ -14,8 +14,8 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 
 | Dorfleben beobachten | Gedanken lesen |
 |:---:|:---:|
-| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Jonas grüßt Fanny"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Otto mit Bedürfnissen, Charakter und Gedankenprotokoll"> |
-| Wer spricht, trägt eine Lautsprecherblase. Der Satz steht unten in der Dialogleiste. | Bedürfnisse, Charakter und jede Entscheidung im Klartext. |
+| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Jonas grüßt Fanny"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit drei Reitern, offen sind die Gedanken: Alma stellt sich jemand Unbekanntem vor"> |
+| Wer spricht, trägt eine Lautsprecherblase. Der Satz steht unten in der Dialogleiste. | Bedürfnisse, Charakter, Erinnerungen und jede Entscheidung im Klartext. |
 
 | Das Dorf von oben | Die ganze Welt |
 |:---:|:---:|
@@ -27,6 +27,7 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 - **Eine praktisch endlose Welt** mit Meeren, Stränden, Wiesen, Wäldern, Wüsten und Bergen und unzähligen Dörfern mit eigenen Namen.
 - **Bewohner mit Charakter:** gesellig oder zurückgezogen, neugierig, geduldig, mutig. Das beeinflusst, was sie tun.
 - **Echte Entscheidungen statt Drehbuch:** Hunger, Durst, Müdigkeit, Geselligkeit und Ruhebedarf konkurrieren miteinander. Einen Tagesplan gibt es nicht.
+- **Ein Gedächtnis:** Fremde stellen sich vor und grüßen sich später mit Namen. Im Schlaf festigt sich Wichtiges, der Rest verblasst. Dann kommt es auch mal zu Verwechslungen: „Ich bin nicht Agnes, ich bin Berta.“
 - **Gespräche mit Nebenwirkungen:** Reden viele durcheinander, wird es laut. Dann versteht man sich schlecht, manche gehen weg, andere rufen: „Ruhe da drüben!“
 
 ## Bedienung
@@ -35,7 +36,7 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 |---|---|
 | Wischen oder ziehen | Welt verschieben |
 | **+** und **−** | zwischen Nahansicht, Chunkübersicht und globaler Ansicht wechseln |
-| Bewohner in der Nahansicht antippen | Kamera folgt, Detailansicht mit Gedanken öffnet sich |
+| Bewohner in der Nahansicht antippen | Kamera folgt, Detailansicht mit Zustand, Erinnerungen und Gedanken öffnet sich |
 | **×** oder daneben tippen | Bewohner wieder loslassen |
 | **Menü** | Spielstand als Datei exportieren oder importieren |
 
@@ -49,7 +50,7 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 
 Die Welt wächst Schritt für Schritt. Als Nächstes sollen die Bewohner
 
-1. sich **erinnern**, einander wiedererkennen und aus Erfahrung **lernen**,
+1. aus Erfahrung **lernen** und Beziehungen aufbauen,
 2. in Gesprächen **Wissen weitergeben** („Wo ist Alma?“ „Auf dem Feld.“),
 3. **Fähigkeiten** üben und einander beibringen.
 

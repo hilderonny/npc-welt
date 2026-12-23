@@ -25,6 +25,7 @@ export function obstacles(isFree, x0, y0, x1, y1) {
   let err = dx + dy;
   let [x, y] = [x0, y0];
   let n = 0;
+  if (x === x1 && y === y1) return 0; // same tile
   for (;;) {
     const e2 = 2 * err;
     if (e2 >= dy) {
@@ -99,6 +100,8 @@ export function deliver(events, listeners, { isFree, rngOf }) {
         target: ev.target,
         text: ev.text,
         topic: ev.topic,
+        intro: ev.intro, // speaker says the own name
+        called: ev.called, // name used for the target, or null
         loudness: loud,
         understood: !rng || rng.int(100) >= miss,
       });
