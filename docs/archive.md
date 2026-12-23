@@ -1,0 +1,7 @@
+# Archive
+
+Finished milestone detail, newest first. Never required reading; search it when history matters.
+
+- 2026-12-23: Repository aligned with `hilderonny/kiprojektvorlage` (0013). The former German concept (`docs/konzept/`, `docs/fahrplan.md`, `docs/plaene/`) is in git history up to commit `0a9b6ae`.
+- 2026-12-07: M4 speaking, plan `plans/M4-speech.md`.
+- 2026-12-04 to 2026-12-05: M0 to M3.

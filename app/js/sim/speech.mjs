@@ -1,5 +1,5 @@
-// Sprechakte und deutsche Vorlagen (rein). Varianten werden mit dem Rng des Sprechers gewählt;
-// eine Variante kann eine Bedingung tragen: { mood: 'bad' }, { trait, min }, { need }.
+// Speech acts and German templates (pure). Variants are chosen with the speaker's Rng;
+// a variant can carry a condition: { mood: 'bad' }, { trait, min }, { need }.
 const v = (t, when) => ({ t, when });
 
 export const ACTS = {
@@ -93,7 +93,7 @@ export const ACTS = {
   ],
 };
 
-// Gilt die Bedingung einer Variante?
+// Does the condition of a variant hold?
 function fits(when, person, vars) {
   if (!when) return true;
   if (when.mood) return vars.mood === when.mood;
@@ -102,7 +102,7 @@ function fits(when, person, vars) {
   return false;
 }
 
-// Text für einen Sprechakt. vars: name, target, need, needKey, activity, place, village, mood
+// Text for a speech act. vars: name, target, need, needKey, activity, place, village, mood
 export function say(act, vars, rng, person) {
   const list = ACTS[act];
   if (!list) throw new Error(`Unbekannter Sprechakt: ${act}`);

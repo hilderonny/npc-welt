@@ -8,7 +8,7 @@ Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki
 
 ## Stand
 
-Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste) und Bewohnern, die nach Durst, Hunger und Müdigkeit selbst entscheiden (Brunnen, Essen und Schlafen zu Hause, Feldarbeit, Umhergehen), NPC antippen: Kamera folgt, Detailansicht mit Bedürfnissen und Gedankenprotokoll in der unteren Bildschirmhälfte, Denkblase, Punkte in der Chunkübersicht; NPCs unterhalten sich (Gruß, Fragen, Smalltalk, Abschied) über Ereignisse mit Reichweite und Lautstärke, Dialogleiste mit Porträt und Lautsprecherblase, Lärm stört das Verstehen, NPCs gehen weg oder mahnen zur Ruhe; Verschieben per Wischen, drei Zoomstufen, Figuren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Gedächtnis und Lernen folgen, siehe [docs/fahrplan.md](docs/fahrplan.md).
+Generierte Welt mit Biomen und Dörfern (Häuser, Brunnenplatz, Straßen, Felder; Name in der Kopfleiste) und Bewohnern, die nach Durst, Hunger und Müdigkeit selbst entscheiden (Brunnen, Essen und Schlafen zu Hause, Feldarbeit, Umhergehen), NPC antippen: Kamera folgt, Detailansicht mit Bedürfnissen und Gedankenprotokoll in der unteren Bildschirmhälfte, Denkblase, Punkte in der Chunkübersicht; NPCs unterhalten sich (Gruß, Fragen, Smalltalk, Abschied) über Ereignisse mit Reichweite und Lautstärke, Dialogleiste mit Porträt und Lautsprecherblase, Lärm stört das Verstehen, NPCs gehen weg oder mahnen zur Ruhe; Verschieben per Wischen, drei Zoomstufen, Figuren aus Grafikschichten, Spielstand speichern, exportieren und importieren. Gedächtnis und Lernen folgen, siehe [docs/status.md](docs/status.md).
 
 ## Starten
 
@@ -17,22 +17,34 @@ npm install
 npm start          # http://127.0.0.1:8080
 ```
 
+## Arbeitsweise
+
+Das Projekt wird im Gespräch mit Claude entwickelt und folgt der [KI-Projektvorlage](https://github.com/hilderonny/kiprojektvorlage). Änderungswünsche an Welt, Dörfern und NPCs genügen als Satz („Alma soll neugieriger sein“). Größere Vorhaben laufen als Meilenstein:
+
+| Schritt | Im Chat |
+|---|---|
+| Stand erfragen | „Wie ist der Stand?“ |
+| Planen | „Plane M5“ |
+| Umsetzen | „Setze M5 um“ |
+| Idee festhalten | „Notiere als Idee: …“ |
+| Ablauf ändern | „Ändere den Prozess: …“ |
+
 ## Entwicklung
 
 | Befehl | Zweck |
 |---|---|
-| `npm test` | Logik-Tests (Node) |
+| `npm run fix` | formatieren und Service Worker neu erzeugen (nach jeder Änderung in `app/`) |
+| `npm run check` | Lint, Format und alle Logik- und Dokumentationstests; läuft vor jedem Commit und in der CI |
 | `npm run test:e2e` | Oberflächentests (Chromium über Playwright) |
-| `npm run lint` / `npm run format` | ESLint und Prettier |
-| `npm run sw` | Service Worker neu erzeugen (nach jeder Änderung in `app/`) |
-| `npm run check` | alles vor einem Commit |
 
-Veröffentlichung: GitHub Actions lädt `app/` auf GitHub Pages (Branch `main`, Einstellung „Pages → Quelle: GitHub Actions“).
+Veröffentlichung: GitHub Actions lädt `app/` nach grüner Prüfung auf GitHub Pages (Branch `main`, Einstellung „Pages → Quelle: GitHub Actions“).
 
 ## Dokumentation
 
-- [Konzept](docs/konzept/) – alle Entscheidungen zu Welt, Darstellung, NPCs, Simulation, Spielstand und Grafik
-- [Fahrplan](docs/fahrplan.md) – Ausbaustufen
+- [Spezifikation](docs/spec.md) – was die Welt können soll (deutsch)
+- [Status](docs/status.md) – Meilensteine und Ideen
+- [Entscheidungen](docs/decisions/README.md) und [Architektur](docs/architecture/README.md) – für Claude, englisch
+- [Pläne](plans/README.md) – ein Plan je Meilenstein
 
 ## Grafik und Lizenzen
 

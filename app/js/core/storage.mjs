@@ -1,4 +1,4 @@
-// Ablage des aktuellen Spielstands in IndexedDB (nur ein Eintrag „current“).
+// Stores the current save in IndexedDB (a single entry "current").
 const DB = 'npc-welt';
 const STORE = 'saves';
 

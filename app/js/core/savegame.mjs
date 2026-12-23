@@ -1,13 +1,13 @@
-// Spielstand: Export/Import als *.npcwelt.json. Enthält alles, um auf einem anderen Gerät exakt
-// an derselben Stelle weiterzumachen (Startwert, Simulationsschritt, Zufallszustände, Kamera, NPCs).
+// Save: export/import as *.npcwelt.json. Contains everything needed to continue at exactly the
+// same point on another device (seed, simulation tick, random states, camera, NPCs).
 export const FORMAT = 'npc-welt-save';
 export const SAVE_VERSION = 3;
 
-// Migrationen: MIGRATIONS[n] hebt einen Spielstand von Version n auf n + 1
+// Migrations: MIGRATIONS[n] lifts a save from version n to n + 1
 export const MIGRATIONS = {
-  // v1 kannte noch keine NPCs (Liste war immer leer)
+  // v1 had no NPCs yet (the list was always empty)
   1: (data) => ({ ...data, npcs: [] }),
-  // v3 (Stufe 4): Geselligkeit, Ruhebedarf, Lärm, Gehörtes, neue Handlungen
+  // v3 (M4): sociability, need for quiet, noise, heard speech, new actions
   2: (data) => ({
     ...data,
     npcs: data.npcs.map((n) => ({
@@ -60,8 +60,8 @@ function checkNpc(n, i) {
     fail(`${where}: Ziel`);
 }
 
-// Stufe-4-Felder, die fehlen oder null sind, mit Startwerten füllen (Spielstände, die eine
-// fehlerhafte Version als 3 gespeichert hat, ohne sie zu migrieren)
+// Fill M4 fields that are missing or null with start values (saves that a faulty version stored
+// as 3 without migrating them)
 function repairNpc(n) {
   if (!n || typeof n !== 'object') return;
   if (n.needs && typeof n.needs === 'object')
@@ -76,7 +76,7 @@ function repairNpc(n) {
   if (!isInt(n.hushed)) n.hushed = -100;
 }
 
-// Strenge Prüfung; ältere Versionen werden migriert, neuere abgelehnt
+// Strict check; older versions are migrated, newer ones rejected
 export function parseSave(text) {
   let data;
   try {

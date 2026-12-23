@@ -1,4 +1,4 @@
-// Texte für die Detailansicht eines NPC (rein, ohne DOM): feste Eigenschaften + aktueller Zustand.
+// Texts for the detail view of an NPC (pure, no DOM): fixed traits + current state.
 import { ACTIONS, NEEDS, NEED_LABEL, NEED_MAX } from './brain.mjs';
 import { TRAITS } from './residents.mjs';
 
@@ -10,7 +10,7 @@ export const TRAIT_LABELS = {
 };
 const SKILL_LABELS = { farming: 'Feldarbeit' };
 
-// Was der NPC gerade tut, in einem Satz
+// What the NPC is doing right now, in one sentence
 export function activityText(state) {
   const g = state.goal;
   const where = state.inside ? ' (im Haus)' : '';
@@ -21,7 +21,7 @@ export function activityText(state) {
   return `${label}${where}`;
 }
 
-// Alles für die Detailansicht; logLimit = Anzahl neuester Log-Einträge (neueste zuerst)
+// Everything for the detail view; logLimit = number of latest log entries (newest first)
 export function describeNpc(person, state, { villageName = '', logLimit = 99 } = {}) {
   return {
     id: person.id,

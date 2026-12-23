@@ -1,9 +1,9 @@
-// Welt im Speicher: erzeugte Chunks und Dörfer werden zwischengespeichert (begrenzte Anzahl).
+// World in memory: generated chunks and villages are cached (limited number).
 import { CHUNK_SIZE, GROUND, OBJECTS, generateChunk } from './generator.mjs';
 import { isWalkable } from './tiles.mjs';
 import { VILLAGE_RADIUS, regionOf, villageLayout, villageSite } from './village.mjs';
 
-// Map mit Obergrenze: älteste Einträge fliegen zuerst raus
+// Map with an upper bound: oldest entries are evicted first
 function remember(map, key, max, make) {
   if (map.has(key)) return map.get(key);
   const value = make();
@@ -13,7 +13,7 @@ function remember(map, key, max, make) {
 }
 
 export class World {
-  // villages: Überschreibungen aus app/config/villages.json
+  // villages: overrides from app/config/villages.json
   constructor(seed, { maxChunks = 64, villages = {} } = {}) {
     this.seed = seed >>> 0;
     this.maxChunks = maxChunks;
@@ -36,28 +36,28 @@ export class World {
     return c;
   }
 
-  // Dorf einer Region mit Raster und Gebäuden (oder null)
+  // Village of a region with grid and buildings (or null)
   village(rx, ry) {
     return remember(this.layouts, `${rx},${ry}`, 32, () =>
       villageLayout(this.seed, rx, ry, this.overrides),
     );
   }
 
-  // Nur Lage und Name (günstig, für Übersichten)
+  // Location and name only (cheap, for overviews)
   villageSite(rx, ry) {
     return remember(this.sites, `${rx},${ry}`, 20000, () =>
       villageSite(this.seed, rx, ry, this.overrides),
     );
   }
 
-  // Dorf, in dessen Gebiet die Kachel liegt
+  // Village whose area contains the tile
   villageAt(x, y) {
     const s = this.villageSite(regionOf(x), regionOf(y));
     if (!s || Math.abs(s.x - x) > VILLAGE_RADIUS || Math.abs(s.y - y) > VILLAGE_RADIUS) return null;
     return s;
   }
 
-  // Nächstes Dorf (Suche über Regionen in wachsenden Ringen)
+  // Nearest village (searches regions in growing rings)
   nearestVillage(x, y, maxRings = 8) {
     const rx = regionOf(x);
     const ry = regionOf(y);
@@ -72,7 +72,7 @@ export class World {
           if (d < bestD) [best, bestD] = [s, d];
         }
       }
-      if (best && r > 0) return best; // ein Ring mehr als nötig, da Regionen nicht rund sind
+      if (best && r > 0) return best; // one ring more than necessary, because regions are not round
     }
     return best;
   }
@@ -85,7 +85,7 @@ export class World {
     return { ground: GROUND[c.ground[i]], object: OBJECTS[c.objects[i]] };
   }
 
-  // Nächste begehbare Kachel (Spirale um x/y), z. B. für Startpositionen
+  // Nearest walkable tile (spiral around x/y), e.g. for start positions
   findWalkable(x, y, maxRadius = 512) {
     for (let r = 0; r <= maxRadius; r++) {
       for (let dy = -r; dy <= r; dy++) {

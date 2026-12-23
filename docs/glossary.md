@@ -1,0 +1,31 @@
+# Glossary
+
+German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain term gets an identifier.
+
+| German term | Identifier | UI label | Meaning |
+|---|---|---|---|
+| Startwert | `seed` | – | number the whole world is generated from |
+| Schritt | `tick` | Schritt | simulation step of 250 ms |
+| Kachel | tile | – | 16×16 px cell of the world |
+| Chunk | chunk (`cx`, `cy`) | – | 64×64 tiles |
+| Region | region (`rx`, `ry`) | – | 3×3 chunks, at most one village |
+| Dorf | `village:rx:ry` | village name | |
+| Bewohner | resident, `npc:rx:ry:i` | first name | fixed traits of an NPC |
+| Live-Bereich | `liveArea` | – | chunks that are simulated |
+| Handlung | `ACTIONS` | see `label` there | what an NPC can choose |
+| Ziel | `goal` | – | chosen action in progress |
+| Durst, Hunger, Müdigkeit | `thirst`, `hunger`, `fatigue` | same as term | physical needs |
+| Geselligkeit | need `social`, trait `sociability` | Geselligkeit | |
+| Ruhebedarf | `quiet` | Ruhebedarf | high = disturbed |
+| Lärm | `noise` | Lärm | 0–10000 per listener |
+| Neugier, Geduld, Mut | `curiosity`, `patience`, `courage` | same as term | personality 0–100 |
+| Feldarbeit | `farming` (skill), `work` (action) | Feldarbeit | |
+| Sprechakt | `act` (`ACTS`) | – | kind of utterance |
+| Hulk-Sprache | inner language (0028) | bold words | minimal language NPCs use internally |
+| Gesprächigkeit | `talkiness` | – | factor in percent |
+| Zur Ruhe mahnen | `hush` | Zur Ruhe mahnen | loud call for quiet |
+| Denkblase, Lautsprecherblase | thinking bubble, speaker bubble | – | drawn above the head |
+| Dialogleiste | `dialog` | – | latest visible sentence |
+| Detailansicht | `detail` | – | lower half of the screen |
+| Gedankenprotokoll | `log` | Gedanken | plain-text log per NPC |
+| Spielstand | save | Spielstand | |

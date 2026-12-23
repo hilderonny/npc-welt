@@ -1,7 +1,7 @@
-// Deterministischer Zufall: nur 32-Bit-Ganzzahlarithmetik, damit jede Plattform exakt dieselben
-// Werte liefert. Nie Math.random() für Welt oder Simulation verwenden.
+// Deterministic randomness: 32-bit integer arithmetic only, so that every platform produces exactly
+// the same values. Never use Math.random() for world or simulation.
 
-// Hash über beliebig viele Ganzzahlen (z. B. Startwert + Koordinaten) → uint32
+// Hash over any number of integers (e.g. seed + coordinates) → uint32
 export function hash32(...values) {
   let h = 0x811c9dc5;
   for (const v of values) {
@@ -15,14 +15,14 @@ export function hash32(...values) {
   return h >>> 0;
 }
 
-// Wort → uint32 (für Namen von Startwerten, z. B. "npc:Alma")
+// Word → uint32 (for named seeds, e.g. "npc:Alma")
 export function hashString(text) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return hash32(h);
 }
 
-// Zufallsgenerator sfc32 mit speicherbarem Zustand (für den Spielstand)
+// Random generator sfc32 with storable state (for the save)
 export class Rng {
   constructor(seed) {
     this.s = [hash32(seed, 1), hash32(seed, 2), hash32(seed, 3), hash32(seed, 4)];
@@ -51,7 +51,7 @@ export class Rng {
     return t >>> 0;
   }
 
-  // Ganzzahl in [0, n)
+  // Integer in [0, n)
   int(n) {
     return this.nextUint() % n;
   }

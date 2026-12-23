@@ -1,4 +1,4 @@
-// Start: Konfiguration und Grafiken laden, Spielstand fortsetzen, Welt anzeigen.
+// Start: load configuration and graphics, resume the save, show the world.
 import { World } from './world/world.mjs';
 import { appearanceFromSeed } from './world/character.mjs';
 import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
@@ -20,8 +20,8 @@ import { loadCurrent, saveCurrent } from './core/storage.mjs';
 
 const { createApp, markRaw } = Vue;
 
-const TAP_SLOP = 8; // CSS-Pixel: darunter gilt eine Berührung als Antippen
-const DIALOG_TICKS = 16; // so lange bleibt ein Satz in der Dialogleiste
+const TAP_SLOP = 8; // CSS pixels: below this a touch counts as a tap
+const DIALOG_TICKS = 16; // how long a sentence stays in the dialogue bar
 
 async function loadJson(url) {
   const res = await fetch(url);
@@ -98,14 +98,14 @@ const App = {
       error: '',
       seed: 0,
       ready: 0,
-      detail: null, // Inhalt der Detailansicht (describeNpc) des verfolgten NPC
-      follow: null, // Id des NPC, dem die Kamera folgt
+      detail: null, // content of the detail view (describeNpc) of the followed NPC
+      follow: null, // id of the NPC the camera follows
       followName: '',
-      dialog: null, // neuester Satz eines sichtbaren NPC (Dialogleiste)
+      dialog: null, // latest sentence of a visible NPC (dialogue bar)
     };
   },
   computed: {
-    // Dorf unter der Bildschirmmitte (Name für Änderungswünsche, Id als Tooltip)
+    // Village under the screen centre (name for change requests, id as tooltip)
     village() {
       return this.ready
         ? this.world.villageAt(Math.floor(this.cam.x), Math.floor(this.cam.y))
@@ -131,7 +131,7 @@ const App = {
       this.npcOverrides = npcOverrides;
       this.tiles = tiles;
       const saved = await loadCurrent()
-        .then((raw) => (raw ? parseSave(JSON.stringify(raw)) : null)) // alte Versionen migrieren
+        .then((raw) => (raw ? parseSave(JSON.stringify(raw)) : null)) // migrate old versions
         .catch((e) => {
           this.message = `Gespeicherter Spielstand nicht lesbar, neue Welt: ${e.message}`;
           this.menu = true;
@@ -177,7 +177,7 @@ const App = {
       this.resize();
       this.loop();
     },
-    // Dauerschleife: Simulationsschritte im festen Takt, Zeichnen mit weicher Bewegung
+    // Endless loop: simulation ticks at a fixed rate, drawing with smooth movement
     loop() {
       if (this.looping) return;
       this.looping = true;
@@ -199,7 +199,7 @@ const App = {
               stepped = true;
             }
           } catch (e) {
-            // Simulation anhalten, Bedienung und Zeichnen laufen weiter
+            // Stop the simulation, controls and drawing keep running
             this.halted = true;
             this.error = `Simulation angehalten: ${e.message}`;
             console.error(e);
@@ -214,8 +214,8 @@ const App = {
         const figures = this.figures(acc / TICK_MS);
         this.lastFigures = figures;
         this.updateDialog(figures);
-        // Kamera folgt dem angetippten NPC (auch wenn er im Haus ist: dann an der Tür)
-        // Mit Detailansicht steht der NPC in der Mitte der oberen Bildschirmhälfte
+        // Camera follows the tapped NPC (also when inside a house: then at the door)
+        // With the detail view open the NPC stands in the middle of the upper half of the screen
         const followed = this.follow && figures.find((f) => f.id === this.follow);
         if (followed) {
           const shift = this.detail ? this.renderer.height / 4 / pxPerTile(this.cam) : 0;
@@ -226,7 +226,7 @@ const App = {
             this.dirty = true;
           }
         }
-        // Normal- und Chunkansicht jedes Bild (Bewegung), Global nur nach Änderungen
+        // Normal and chunk view every frame (movement), global only after changes
         if (this.cam.level < 2 || this.dirty) {
           this.dirty = false;
           this.renderer.draw(
@@ -238,11 +238,11 @@ const App = {
       };
       requestAnimationFrame(frame);
     },
-    // Sichtbare NPCs mit Zwischenposition (frac = Anteil des laufenden Schritts)
+    // Visible NPCs with interpolated position (frac = share of the current tick)
     figures(frac) {
       const list = [];
       for (const { person, state } of this.sim.npcs()) {
-        // Bewegung verteilt sich weich über WALK_TICKS Schritte
+        // Movement is spread smoothly over WALK_TICKS ticks
         const m = this.sim.moves.get(person.id);
         const t = m ? Math.min(1, (this.sim.tick - m.tick + frac) / WALK_TICKS) : 1;
         const [px, py] = m
@@ -266,7 +266,7 @@ const App = {
       }
       return list;
     },
-    // Dialogleiste: neuester Satz (höchstens DIALOG_TICKS alt) eines NPC, der zu sehen ist
+    // Dialogue bar: latest sentence (at most DIALOG_TICKS old) of an NPC that can be seen
     updateDialog(figures) {
       let found = null;
       if (this.cam.level === 0) {
@@ -316,7 +316,7 @@ const App = {
       this.dirty = true;
       this.persist();
     },
-    // Antippen (kaum bewegt) wählt einen NPC oder gibt ihn frei; Wischen verschiebt
+    // Tapping (hardly moved) selects an NPC or releases it; dragging pans
     down(e) {
       this.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
       e.target.setPointerCapture?.(e.pointerId);
@@ -327,7 +327,7 @@ const App = {
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < TAP_SLOP) return;
       if (!d.moved) {
         d.moved = true;
-        this.setFollow(null); // Verschieben löst die Verfolgung
+        this.setFollow(null); // panning ends following
       }
       this.cam = pan(this.cam, e.clientX - d.x, e.clientY - d.y);
       this.dirty = true;
@@ -366,7 +366,7 @@ const App = {
       this.dirty = true;
       this.updateDetail();
     },
-    // Detailansicht neu füllen (nach jedem Simulationsschritt und beim Auswählen)
+    // Refill the detail view (after every simulation tick and on selection)
     updateDetail() {
       const person = this.follow && this.sim.people.get(this.follow);
       const state = this.follow && this.sim.states.get(this.follow);
@@ -420,7 +420,7 @@ const App = {
 createApp(App).mount('#app');
 
 if ('serviceWorker' in navigator && location.hostname !== '127.0.0.1') {
-  // Neue App-Version übernimmt die Seite → einmal neu laden, damit sie sofort läuft
+  // A new app version takes over the page → reload once so that it runs immediately
   const updating = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => updating && location.reload());
   navigator.serviceWorker.register('sw.js').catch(() => {});

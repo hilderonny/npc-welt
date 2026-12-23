@@ -1,13 +1,13 @@
-// Ereignisse durch die Welt (rein): NPCs sprechen nie direkt miteinander. Sprechakte werden in
-// einem Schritt gesammelt und am Ende desselben Schritts zugestellt: Reichweite nach Lautstärke,
-// Haus trennt von draußen, blockierende Kacheln dämpfen, Lärm stört das Verstehen. Nur Ganzzahlen.
+// Events through the world (pure): NPCs never talk to each other directly. Speech acts are collected
+// during a tick and delivered at the end of the same tick: range by volume, a house separates from
+// outside, blocking tiles dampen, noise disturbs understanding. Integers only.
 
-export const RANGE = [0, 4, 8, 14]; // Reichweite in Kacheln je Lautstärke 1 leise … 3 laut
+export const RANGE = [0, 4, 8, 14]; // range in tiles per volume 1 quiet … 3 loud
 export const NOISE_MAX = 10000;
 export const HEARD_MAX = 8;
-const NOISE_LOCATE = 500; // darunter gibt es keinen Lärmschwerpunkt mehr
+const NOISE_LOCATE = 500; // below this there is no noise centre any more
 
-// Ganzzahlige Quadratwurzel (abgerundet)
+// Integer square root (rounded down)
 export function isqrt(n) {
   if (n < 2) return n;
   let x = Math.trunc(Math.sqrt(n));
@@ -16,7 +16,7 @@ export function isqrt(n) {
   return x;
 }
 
-// Blockierende Kacheln zwischen zwei Punkten (Bresenham, ohne Anfang und Ende)
+// Blocking tiles between two points (Bresenham, without start and end)
 export function obstacles(isFree, x0, y0, x1, y1) {
   const dx = Math.abs(x1 - x0);
   const dy = -Math.abs(y1 - y0);
@@ -40,7 +40,7 @@ export function obstacles(isFree, x0, y0, x1, y1) {
   }
 }
 
-// Wie laut kommt ein Ereignis bei einem Hörer an? 0 = gar nicht
+// How loud does an event arrive at a listener? 0 = not at all
 export function loudnessAt(ev, l, isFree) {
   if (ev.inside !== l.inside || (ev.inside && ev.home !== l.home)) return 0;
   const d2 = (ev.x - l.x) ** 2 + (ev.y - l.y) ** 2;
@@ -51,12 +51,12 @@ export function loudnessAt(ev, l, isFree) {
   return loud;
 }
 
-// Chance (Prozent), etwas nicht zu verstehen, bei Lärm 0..10000
+// Chance (percent) of not understanding something, for noise 0..10000
 export const missChance = (noise) => Math.min(90, Math.max(0, Math.trunc(noise / 100) - 40));
 
-// Zustellung. listeners: [{ id, x, y, inside, home, asleep, partner, state }] nach Id sortiert;
-// state bekommt heard (Ringpuffer), noise (geglättet) und noiseAt (Lärmschwerpunkt oder null).
-// rngOf(id) liefert den Rng des Hörers (fürs Verstehen).
+// Delivery. listeners: [{ id, x, y, inside, home, asleep, partner, state }] sorted by id;
+// state gets heard (ring buffer), noise (smoothed) and noiseAt (noise centre or null).
+// rngOf(id) returns the listener's Rng (for understanding).
 export function deliver(events, listeners, { isFree, rngOf }) {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
   for (const l of listeners) {
@@ -67,12 +67,12 @@ export function deliver(events, listeners, { isFree, rngOf }) {
     let wy = 0;
     if (!l.asleep) {
       for (const ev of sorted) {
-        if (ev.speaker === l.id) continue; // eigener Sprechakt: weder gehört noch Lärm
+        if (ev.speaker === l.id) continue; // own speech act: neither heard nor noise
         const loud = loudnessAt(ev, l, isFree);
         if (!loud) continue;
         const r = RANGE[loud];
         const d = isqrt((ev.x - l.x) ** 2 + (ev.y - l.y) ** 2);
-        // Das eigene Gespräch ist kein Lärm
+        // Your own conversation is not noise
         if (ev.target !== l.id && ev.speaker !== l.partner) {
           const c = Math.trunc((loud * Math.max(1, r - d) * NOISE_MAX) / (3 * r));
           now += c;
@@ -83,7 +83,7 @@ export function deliver(events, listeners, { isFree, rngOf }) {
       }
     }
     const level = Math.min(NOISE_MAX, now);
-    // schnell lauter, langsam leiser
+    // rises quickly, fades slowly
     s.noise += level > s.noise ? (level - s.noise) >> 1 : (level - s.noise) >> 3;
     if (now > 0) s.noiseAt = [Math.trunc(wx / now), Math.trunc(wy / now)];
     else if (s.noise < NOISE_LOCATE) s.noiseAt = null;

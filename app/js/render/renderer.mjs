@@ -1,4 +1,4 @@
-// Zeichnet die Welt auf ein Canvas, je nach Zoomstufe als Kacheln, Pixel je Kachel oder Pixel je Chunk.
+// Draws the world on a canvas: depending on zoom level as tiles, one pixel per tile or per chunk.
 import { CHUNK_SIZE, GROUND, OBJECTS, chunkBiome } from '../world/generator.mjs';
 import { REGION_SIZE, VILLAGE_RADIUS } from '../world/village.mjs';
 import { LAYER_ORDER } from '../world/character.mjs';
@@ -30,7 +30,7 @@ export class Renderer {
     this.terrain = terrainImage;
     this.characters = characterImage;
     this.tiles = tiles;
-    this.chunkPixels = new Map(); // Chunk → kleines Canvas, 1 Pixel je Kachel
+    this.chunkPixels = new Map(); // chunk → small canvas, 1 pixel per tile
     this.biomeCache = new Map();
   }
 
@@ -53,7 +53,7 @@ export class Renderer {
     else this.drawGlobal(cam);
   }
 
-  // Katalogeintrag: eine Zelle (cell) oder übereinanderliegende Zellen (cells)
+  // Catalogue entry: one cell (cell) or stacked cells (cells)
   terrainSprite(name, dx, dy, size) {
     const e = this.tiles.terrain[name];
     for (const cell of e.cells || [e.cell]) this.sprite(this.terrain, cell, dx, dy, size);
@@ -92,7 +92,7 @@ export class Renderer {
     }
   }
 
-  // Denkblase „…“ über dem Kopf (x/y = Unterkante Mitte)
+  // Thinking bubble "…" above the head (x/y = bottom centre)
   bubble(x, y, s) {
     const ctx = this.ctx;
     const w = s * 0.8;
@@ -112,7 +112,7 @@ export class Renderer {
     }
   }
 
-  // Sprechblase mit Lautsprechersymbol; Größe und Schallbögen nach Lautstärke (1–3)
+  // Speech bubble with speaker symbol; size and sound arcs by volume (1–3)
   speakerBubble(x, y, s, volume) {
     const ctx = this.ctx;
     const k = 0.75 + volume * 0.15;
@@ -125,7 +125,7 @@ export class Renderer {
     ctx.lineWidth = 1.5;
     ctx.fill();
     ctx.stroke();
-    // Lautsprecher: Kästchen + Trichter, rechts davon Schallbögen
+    // Speaker: box + cone, sound arcs to the right of it
     const u = h / 6;
     const cx = x - w * 0.22;
     const cy = y - h / 2;
@@ -146,7 +146,7 @@ export class Renderer {
     }
   }
 
-  // Porträt: oberer Teil (Kopf) des zusammengesetzten Sprites auf ein eigenes Canvas
+  // Portrait: upper part (head) of the composed sprite on its own canvas
   drawPortrait(canvas, look, rows = 10) {
     const g = canvas.getContext('2d');
     const k = canvas.width / this.tiles.tileSize;
@@ -170,7 +170,7 @@ export class Renderer {
     }
   }
 
-  // Auswahlring unter den Füßen (Form, nicht nur Farbe)
+  // Selection ring under the feet (shape, not only colour)
   marker(x, y, s) {
     const ctx = this.ctx;
     ctx.beginPath();
@@ -225,7 +225,7 @@ export class Renderer {
         );
       }
     }
-    // NPCs als Punkte, der verfolgte größer mit Ring
+    // NPCs as dots, the followed one larger with a ring
     const ctx = this.ctx;
     for (const f of figures) {
       const p = toScreen(cam, f.x + 0.5, f.y + 0.5, this.width, this.height);
@@ -253,7 +253,7 @@ export class Renderer {
     }
   }
 
-  // Dorfnamen gut lesbar: heller Text mit dunklem Rand
+  // Village names easy to read: light text with dark outline
   label(text, x, y) {
     const ctx = this.ctx;
     ctx.lineWidth = 3;
@@ -292,7 +292,7 @@ export class Renderer {
         this.ctx.fillRect(Math.floor(p.x), Math.floor(p.y), Math.ceil(s), Math.ceil(s));
       }
     }
-    // Dörfer als kleine Häuschen (Form statt nur Farbe)
+    // Villages as little houses (shape instead of colour only)
     for (const site of this.visibleVillages(v)) {
       const p = toScreen(cam, site.x, site.y, this.width, this.height);
       this.house(Math.round(p.x), Math.round(p.y));
