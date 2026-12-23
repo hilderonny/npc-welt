@@ -6,7 +6,7 @@ import { findPath } from './path.mjs';
 import { isqrt, obstacles } from './events.mjs';
 import { consolidate, recognise, remember } from './memory.mjs';
 import { placePhrase } from './places.mjs';
-import { say, someone, toSomeone, upper } from './speech.mjs';
+import { say, someone, toSomeone, upper, speechTicks } from './speech.mjs';
 
 export const NEED_MAX = 10000;
 export const NEEDS = ['thirst', 'hunger', 'fatigue', 'social', 'quiet'];
@@ -18,7 +18,9 @@ const URGENT = 8500; // from here on an urgent need may interrupt
 const TALK_RANGE = 12; // conversation partners within this radius (tiles)
 const TALK_KEEP = 3; // whoever is further away ends the conversation
 const TALK_WALK_MAX = 120; // longest walk to the partner
-const REPLY_TIMEOUT = 12; // how long the initiator waits for an answer
+const PAUSE_TICKS = 3; // shortest pause between a heard sentence and the answer (time to read it)
+const PAUSE_SPREAD = 3; // up to 2 ticks more
+const REPLY_TIMEOUT = 12; // how long the initiator waits for an answer after its sentence
 const ANSWER_WAIT = 20; // how long the answering NPC waits for the next sentence
 const SAY_GAP = 6; // minimum ticks between two own speech acts
 const HUSH_GAP = 20; // minimum ticks between two calls for quiet
@@ -452,7 +454,7 @@ const isIntro = (act, g) =>
   act === 'correct_name' ||
   ((act === 'greet' || act === 'greet_back') && (!g.partnerName || g.met));
 
-// Emit a speech act as an event into the world (delivered at the end of the tick)
+// Emit a speech act as an event into the world (delivered at the end of the tick); returns the text
 function speak(person, state, ctx, act, target, volume) {
   const need = topNeed(state);
   const g = state.goal;
@@ -492,11 +494,13 @@ function speak(person, state, ctx, act, target, volume) {
   const loud = volume >= 3 ? ' (laut)' : volume <= 1 ? ' (leise)' : '';
   const to = toSomeone(vars.target);
   log(state, ctx.tick, target ? `Sage zu ${to}${loud}: „${text}“` : `Rufe: „${text}“`);
+  return text;
 }
 
-function schedule(g, act, ctx) {
+// Answer to the heard sentence h: let the speaker finish, then a short pause
+function schedule(g, act, ctx, h) {
   g.respond = act;
-  g.respondAt = ctx.tick + 2 + ctx.rng.int(3);
+  g.respondAt = h.tick + speechTicks(h.text) + PAUSE_TICKS + ctx.rng.int(PAUSE_SPREAD);
 }
 
 // Next sentence of the initiator: topic or farewell
@@ -587,7 +591,12 @@ function react(person, state, ctx, h) {
     waitUntil: ctx.tick + ANSWER_WAIT,
   };
   const wrong = h.understood && wrongName(person, state.goal, h);
-  schedule(state.goal, !h.understood ? 'ask_repeat' : wrong ? 'correct_name' : 'greet_back', ctx);
+  schedule(
+    state.goal,
+    !h.understood ? 'ask_repeat' : wrong ? 'correct_name' : 'greet_back',
+    ctx,
+    h,
+  );
 }
 
 // Somebody told me their name
@@ -622,7 +631,7 @@ function rememberTalk(state, ctx) {
 function converse(person, state, ctx, h) {
   const g = state.goal;
   if (!h.understood) {
-    schedule(g, 'ask_repeat', ctx);
+    schedule(g, 'ask_repeat', ctx, h);
     g.waitUntil = ctx.tick + ANSWER_WAIT;
     return;
   }
@@ -630,12 +639,12 @@ function converse(person, state, ctx, h) {
     if (!g.last) return;
     g.volume = Math.min(3, g.volume + 1);
     log(state, ctx.tick, `${upper(someone(g.partnerName))} versteht mich nicht – rede lauter.`);
-    schedule(g, g.last, ctx);
+    schedule(g, g.last, ctx, h);
     return;
   }
   if (h.act === 'farewell') {
     rememberTalk(state, ctx);
-    schedule(g, 'farewell', ctx);
+    schedule(g, 'farewell', ctx, h);
     return;
   }
   // What matters more than the topic: my name was wrong, or the partner does not know it yet
@@ -650,21 +659,21 @@ function converse(person, state, ctx, h) {
       g.path = [];
       g.prev = null;
       g.expect = false;
-      g.waitUntil = ctx.tick + ANSWER_WAIT;
+      g.waitUntil = h.tick + speechTicks(h.text) + ANSWER_WAIT;
       const act = g.last ? names : wrong ? 'correct_name' : 'greet_back';
-      if (act) schedule(g, act, ctx);
+      if (act) schedule(g, act, ctx, h);
       return;
     }
   }
   if (g.role === 'start') {
     if (!g.expect) return;
     g.expect = false;
-    schedule(g, names ?? nextTopic(state, ctx), ctx);
+    schedule(g, names ?? nextTopic(state, ctx), ctx, h);
     return;
   }
   const answer = wrong ? 'correct_name' : RESPONSE[h.act];
-  if (answer) schedule(g, answer, ctx);
-  g.waitUntil = ctx.tick + ANSWER_WAIT;
+  if (answer) schedule(g, answer, ctx, h);
+  g.waitUntil = h.tick + speechTicks(h.text) + ANSWER_WAIT;
 }
 
 const outOfReach = (person, state, peer) =>
@@ -685,16 +694,18 @@ function conversationStep(person, state, ctx) {
     if (ctx.tick < g.respondAt || ctx.tick - state.said < SAY_GAP) return;
     const act = g.respond;
     g.respond = null;
-    speak(person, state, ctx, act, g.partner, g.volume);
+    const duration = speechTicks(speak(person, state, ctx, act, g.partner, g.volume));
     if (act !== 'ask_repeat') g.last = act;
     if (act === 'farewell') {
       rememberTalk(state, ctx);
       log(state, ctx.tick, `Gespräch mit ${toSomeone(g.partnerName)} beendet.`);
       state.goal = null;
+      // Stay until the sentence is said; the initiator also waits for the farewell of the partner
+      state.wait = duration + (g.role === 'start' ? PAUSE_TICKS + PAUSE_SPREAD : 0);
       return;
     }
     if (g.role === 'start') g.expect = true;
-    g.waitUntil = ctx.tick + (g.role === 'start' ? REPLY_TIMEOUT : ANSWER_WAIT);
+    g.waitUntil = ctx.tick + duration + (g.role === 'start' ? REPLY_TIMEOUT : ANSWER_WAIT);
     return;
   }
   if (ctx.tick > g.waitUntil) {

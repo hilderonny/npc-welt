@@ -25,7 +25,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Gesprächigkeit | `talkiness` | – | factor in percent |
 | Zur Ruhe mahnen | `hush` | Zur Ruhe mahnen | loud call for quiet |
 | Denkblase, Lautsprecherblase | thinking bubble, speaker bubble | – | drawn above the head |
-| Dialogleiste | `dialog` | – | latest visible sentence |
+| Dialogleiste | `dialog` | – | sentence of a visible conversation |
 | Detailansicht | `detail` | – | lower half of the screen; landscape: right side (0034) |
 | Kurzzeitgedächtnis | `memory.short` | Noch nicht verarbeitet | experiences since the last sleep |
 | Langzeitgedächtnis | `memory.persons`, `memory.places` | Personen, Orte | with strength, shown as dots |

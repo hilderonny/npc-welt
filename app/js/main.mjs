@@ -2,6 +2,7 @@
 import { World } from './world/world.mjs';
 import { Simulation, TICK_MS, liveArea } from './sim/simulation.mjs';
 import { WALK_TICKS } from './sim/brain.mjs';
+import { currentLine } from './sim/dialog.mjs';
 import {
   ZOOM_LEVELS,
   createCamera,
@@ -21,7 +22,6 @@ import { loadCurrent, saveCurrent } from './core/storage.mjs';
 const { createApp, markRaw } = Vue;
 
 const TAP_SLOP = 8; // CSS pixels: below this a touch counts as a tap
-const DIALOG_TICKS = 16; // how long a sentence stays in the dialogue bar
 
 async function loadJson(url) {
   const res = await fetch(url);
@@ -155,7 +155,7 @@ const App = {
       tab: TABS[0].id, // stays when another NPC is selected
       follow: null, // id of the NPC the camera follows
       followName: '',
-      dialog: null, // latest sentence of a visible NPC (dialogue bar)
+      dialog: null, // sentence of a visible NPC (dialogue bar)
     };
   },
   computed: {
@@ -316,9 +316,9 @@ const App = {
       }
       return list;
     },
-    // Dialogue bar: latest sentence (at most DIALOG_TICKS old) of an NPC that can be seen
+    // Dialogue bar: sentence of a conversation that can be seen (dialog.mjs)
     updateDialog(figures) {
-      let found = null;
+      let line = null;
       if (this.cam.level === 0) {
         const r = this.renderer;
         const s = pxPerTile(this.cam);
@@ -328,23 +328,23 @@ const App = {
           const p = toScreen(this.cam, f.x, f.y, r.width, r.height);
           return p.x > -s && p.y > -s && p.x < r.width && p.y < r.height;
         };
-        const recent = this.sim.recentSpeech;
-        for (let i = recent.length - 1; i >= 0 && !found; i--) {
-          const ev = recent[i];
-          if (this.sim.tick - ev.tick > DIALOG_TICKS) break;
-          if (visible(ev.speaker)) found = ev;
-        }
+        line = currentLine(
+          this.dialog?.line ?? null,
+          this.sim.recentSpeech,
+          this.sim.tick,
+          visible,
+        );
       }
-      const key = found ? `${found.tick}:${found.seq}` : null;
-      if (key === (this.dialog?.key ?? null)) return;
-      if (!found) {
+      if (line === (this.dialog?.line ?? null)) return;
+      if (!line) {
         this.dialog = null;
         return;
       }
+      const found = line.ev;
       const to = found.target ? ` zu ${this.sim.people.get(found.target)?.name || '?'}` : '';
       const how = found.volume >= 3 ? ' (laut)' : found.volume <= 1 ? ' (leise)' : '';
       this.dialog = {
-        key,
+        line: markRaw(line),
         id: found.speaker,
         who: `${found.name}${to}${how}:`,
         text: found.text,

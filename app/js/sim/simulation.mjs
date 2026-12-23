@@ -10,10 +10,10 @@ import { deliver } from './events.mjs';
 import { initialMemory, recognise } from './memory.mjs';
 import { placeOf } from './places.mjs';
 import { residents } from './residents.mjs';
+import { speechTicks } from './speech.mjs';
 
 export const TICK_MS = 250; // 4 ticks per second
 const THINK_TICKS = 6; // how long the thinking bubble stays after a decision
-const SPEAK_TICKS = 8; // how long the speaker bubble stays after a speech act
 const RECENT_MAX = 20; // how many speech events the display remembers
 
 const chunkKey = (cx, cy) => `${cx},${cy}`;
@@ -39,7 +39,7 @@ export class Simulation {
     this.looks = new Map(); // id → layers of the figure
     this.talkiness = talkiness;
     this.recentSpeech = []; // latest speech events (display only, not in the save)
-    this.spoke = new Map(); // id → { tick, volume } of the last speech act (speaker bubble)
+    this.spoke = new Map(); // id → { tick, volume, ticks } of the last speech act (speaker bubble)
     this.overrides = npcOverrides;
     this.tickCount = saved?.tick ?? 0;
     this.people = new Map(); // id → fixed traits
@@ -175,7 +175,7 @@ export class Simulation {
       .map((id) => ({ ...this.peerInfo(id, this.states.get(id)), state: this.states.get(id) }));
     deliver(events, listeners, { isFree, rngOf: (id) => this.rngs.get(id) });
     for (const ev of events) {
-      this.spoke.set(ev.speaker, { tick: ev.tick, volume: ev.volume });
+      this.spoke.set(ev.speaker, { tick: ev.tick, volume: ev.volume, ticks: speechTicks(ev.text) });
       this.recentSpeech.push(ev);
     }
     if (this.recentSpeech.length > RECENT_MAX)
@@ -199,9 +199,9 @@ export class Simulation {
   }
 
   // Volume of the speech act if the NPC is speaking right now (speaker bubble), else 0
-  speaking(id, ticks = SPEAK_TICKS) {
+  speaking(id) {
     const s = this.spoke.get(id);
-    return s && this.tickCount - s.tick < ticks ? s.volume : 0;
+    return s && this.tickCount - s.tick < s.ticks ? s.volume : 0;
   }
 
   // Everything that is drawn: fixed traits + state

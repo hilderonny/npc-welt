@@ -7,7 +7,7 @@ NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, spea
 | Range for volume 1/2/3 | 4 / 8 / 14 tiles (Euclidean) |
 | House | inside, only residents in the same house hear it; outside, nothing from inside |
 | Obstacles | volume −1 per blocking tile on the line (Bresenham) |
-| Noise per listener | Σ volume × (range − distance) × 10000 / (3 × range), at most 10000; smoothed: rises by ½ of the difference, falls by ⅛ |
+| Noise per listener | Σ volume × (range − distance) × 10000 / (3 × range), at most 10000; smoothed: rises by ½ of the difference, falls by 1/16 |
 | Not noise | own speech act, addressed to me, from my conversation partner |
 | Understanding | chance to miss `min(90, noise % − 40)` %; missed → "Wie bitte?" |
 | `heard` | at most 8 entries, processed in the next tick |
@@ -28,8 +28,9 @@ NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, spea
 State lives in the goal and is saved.
 
 - Initiator `greet` → `greet_back` → topic (`ask_activity`, `smalltalk`, `tell_need` from 50 % need; a topic repeats only when no other is left) → answer (`answer_activity`, `smalltalk_reply`, `comment_need`) → … → `farewell` from both.
-- Answer after 2–4 ticks, at least 6 ticks between own speech acts.
-- Timeout: 12 ticks (initiator), 20 (answering NPC).
+- Speaking time `speechTicks(text)`: 14 characters per second. The answer starts 3–5 ticks after its end (0036); at least 6 ticks between own speech acts.
+- After the farewell an NPC stands still until it is said; the initiator also waits for the answer.
+- Timeout after the own sentence ends: 12 ticks (initiator), 20 (answering NPC).
 - Partner further than 3 tiles away or at another place → conversation ends.
 - "Wie bitte?" → repeat the last sentence louder (volume at most 3).
 - Called to be quiet: patience ≥ 50 → speak more quietly, else stop.

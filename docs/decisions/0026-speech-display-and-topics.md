@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-07
-- **Note:** talking about memories starts with M12, not M5 (0030); since M5a greetings depend on memory (0031)
+- **Note:** talking about memories starts with M12, not M5 (0030); since M5a greetings depend on memory (0031); the bar stays with one conversation (0036)
 
 ## Context
 M4 introduced speaking before memory exists.

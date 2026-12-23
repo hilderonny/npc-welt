@@ -127,6 +127,9 @@ export const ACTS = {
   ],
 };
 
+// How long it takes to say a text: 14 characters per second, 4 ticks per second
+export const speechTicks = (text) => Math.ceil((text.length * 2) / 7);
+
 // Do all conditions of a variant hold?
 function fits({ t, when = {} }, person, vars) {
   if (t.includes('{name}') !== Boolean(vars.intro)) return false;

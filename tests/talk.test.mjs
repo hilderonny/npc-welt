@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initialState, step } from '../app/js/sim/brain.mjs';
 import { initialMemory, recognise } from '../app/js/sim/memory.mjs';
+import { speechTicks } from '../app/js/sim/speech.mjs';
 import { deliver } from '../app/js/sim/events.mjs';
 import { Simulation, liveArea } from '../app/js/sim/simulation.mjs';
 import { createSave, parseSave, serializeSave } from '../app/js/core/savegame.mjs';
@@ -126,6 +127,26 @@ test('two NPCs hold a conversation until the farewell (log of both)', () => {
   }
   // Need for company went down
   assert.ok(d.states[0].needs.social < 10000);
+});
+
+test('an answer waits until the sentence is said and read, also the farewell', () => {
+  for (let seed = 0; seed < 8; seed++) {
+    const d = duo({ seed });
+    while (d.spoken.filter((e) => e.act === 'farewell').length < 2) d.run(1);
+    for (let i = 1; i < d.spoken.length; i++) {
+      const [a, b] = [d.spoken[i - 1], d.spoken[i]];
+      assert.notEqual(a.speaker, b.speaker);
+      const pause = b.tick - a.tick - speechTicks(a.text);
+      assert.ok(pause >= 3 && pause <= 5, `pause ${pause}`);
+    }
+    // Both stand still until the last sentence is said
+    const at = d.states.map((s) => [s.x, s.y]);
+    d.run(speechTicks(d.spoken.at(-1).text));
+    assert.deepEqual(
+      d.states.map((s) => [s.x, s.y]),
+      at,
+    );
+  }
 });
 
 test('timeout: a frozen partner does not answer', () => {

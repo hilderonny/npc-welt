@@ -84,8 +84,8 @@ export function deliver(events, listeners, { isFree, rngOf }) {
       }
     }
     const level = Math.min(NOISE_MAX, now);
-    // rises quickly, fades slowly
-    s.noise += level > s.noise ? (level - s.noise) >> 1 : (level - s.noise) >> 3;
+    // rises quickly, fades slowly (over about the pause between two sentences, 0036)
+    s.noise += level > s.noise ? (level - s.noise) >> 1 : (level - s.noise) >> 4;
     if (now > 0) s.noiseAt = [Math.trunc(wx / now), Math.trunc(wy / now)];
     else if (s.noise < NOISE_LOCATE) s.noiseAt = null;
     if (!heard.length) continue;
