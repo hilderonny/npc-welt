@@ -58,3 +58,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0034](0034-landscape-layout.md) | Landscape: header top left, detail view on the right in full height | accepted |
 | [0035](0035-two-tabs.md) | Detail view with two tabs, thoughts below the state | accepted |
 | [0036](0036-real-speaking-pace.md) | Conversations at real speaking pace with time to read | accepted |
+| [0037](0037-signpost-lists-residents.md) | The signpost lists the residents of its village | accepted |

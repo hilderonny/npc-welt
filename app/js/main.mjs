@@ -14,7 +14,7 @@ import {
   toWorld,
   zoom,
 } from './render/camera.mjs';
-import { describeNpc } from './sim/describe.mjs';
+import { describeNpc, describeResidents } from './sim/describe.mjs';
 import { Renderer, loadImage } from './render/renderer.mjs';
 import { createSave, parseSave, serializeSave } from './core/savegame.mjs';
 import { loadCurrent, saveCurrent } from './core/storage.mjs';
@@ -129,14 +129,34 @@ const App = {
           </template>
         </div>
       </section>
-      <section v-if="dialog" class="dialog" :class="{ raised: detail }" role="status" aria-live="polite" aria-label="Dialog" data-test="dialog">
+      <section v-else-if="sign" class="detail" aria-label="Dorfschild" data-test="sign">
+        <header class="detail-head">
+          <div class="detail-title">
+            <strong>{{ sign.name }}</strong>
+            <span class="muted">{{ sign.id }}</span>
+          </div>
+          <button type="button" class="close" aria-label="Dorfschild schließen" title="Schließen" @click="setSign(null)">×</button>
+        </header>
+        <div class="detail-body" tabindex="0" role="region" aria-label="Einwohner">
+          <h2>Einwohner ({{ sign.residents.length }})</h2>
+          <ul class="memory residents" data-test="residents">
+            <li v-for="p in sign.residents" :key="p.id">
+              <button type="button" @click="focusNpc(p.id)">
+                <canvas v-portrait="p.look" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+                <span>{{ p.name }}<span class="muted">{{ p.activity }}</span></span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section v-if="dialog" class="dialog" :class="{ raised: detail || sign }" role="status" aria-live="polite" aria-label="Dialog" data-test="dialog">
         <canvas ref="dialogPortrait" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
         <div class="dialog-body">
           <strong class="dialog-who">{{ dialog.who }}</strong>
           <span class="dialog-text" :class="{ loud: dialog.volume >= 3, soft: dialog.volume <= 1 }">{{ dialog.text }}</span>
         </div>
       </section>
-      <div class="zoom" :class="{ raised: detail, 'over-dialog': dialog }">
+      <div class="zoom" :class="{ raised: detail || sign, 'over-dialog': dialog }">
         <button type="button" aria-label="Näher heran" title="Näher heran" :disabled="cam.level === 0" @click="setZoom(-1)">+</button>
         <button type="button" aria-label="Weiter weg" title="Weiter weg" :disabled="cam.level === levels.length - 1" @click="setZoom(1)">−</button>
       </div>
@@ -151,6 +171,7 @@ const App = {
       seed: 0,
       ready: 0,
       detail: null, // content of the detail view (describeNpc) of the followed NPC
+      sign: null, // tapped signpost: village with its residents, never together with detail
       tabs: TABS,
       tab: TABS[0].id, // stays when another NPC is selected
       follow: null, // id of the NPC the camera follows
@@ -209,6 +230,7 @@ const App = {
       this.follow = null;
       this.followName = '';
       this.detail = null;
+      this.sign = null;
       this.dialog = null;
       this.halted = false;
       this.error = '';
@@ -258,7 +280,10 @@ const App = {
             this.error = `Simulation angehalten: ${e.message}`;
             console.error(e);
           }
-          if (stepped) this.updateDetail();
+          if (stepped) {
+            this.updateDetail();
+            this.updateSign();
+          }
           acc = Math.min(acc, TICK_MS);
           if (sinceSave > 10000) {
             sinceSave = 0;
@@ -366,7 +391,7 @@ const App = {
       this.dirty = true;
       this.persist();
     },
-    // Tapping (hardly moved) selects an NPC or releases it; dragging pans
+    // Tapping (hardly moved) selects an NPC or a signpost or releases it; dragging pans
     down(e) {
       this.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
       e.target.setPointerCapture?.(e.pointerId);
@@ -400,17 +425,34 @@ const App = {
         rect.width,
         rect.height,
       );
-      const hit =
-        this.cam.level === 0
-          ? pickFigure(
-              (this.lastFigures || []).filter((f) => !f.inside),
-              w.x,
-              w.y,
-            )
-          : null;
-      this.setFollow(hit ? hit.id : null);
+      if (this.cam.level !== 0) return this.setFollow(null);
+      const targets = (this.lastFigures || []).filter((f) => !f.inside);
+      const site = this.world.villageAt(Math.floor(w.x), Math.floor(w.y));
+      const village = site && this.world.village(site.rx, site.ry);
+      if (village) targets.push({ ...village.sign, village });
+      const hit = pickFigure(targets, w.x, w.y);
+      if (hit?.village) this.setSign(hit.village);
+      else this.setFollow(hit ? hit.id : null);
+    },
+    // Open the list of residents of a village (null closes it)
+    setSign(village) {
+      this.setFollow(null);
+      this.sign = village && { id: village.id, name: village.name, residents: [] };
+      this.updateSign();
+    },
+    updateSign() {
+      if (!this.sign) return;
+      this.sign.residents = describeResidents(this.sign.id, this.sim.people, this.sim.states).map(
+        (p) => ({ ...p, look: this.sim.lookOf(p.id) }),
+      );
+    },
+    // Chosen in a list: show the NPC in the normal view, the camera follows
+    focusNpc(id) {
+      this.cam = { ...this.cam, level: 0 };
+      this.setFollow(id);
     },
     setFollow(id) {
+      this.sign = null;
       this.follow = id;
       this.followName = id ? this.sim.people.get(id)?.name || '' : '';
       this.dirty = true;

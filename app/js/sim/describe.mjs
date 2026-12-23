@@ -78,6 +78,14 @@ export function describeMemory(person, memory, village, tick) {
   };
 }
 
+// Residents of a village for its signpost, by name; people and states = maps of the simulation
+export function describeResidents(villageId, people, states) {
+  return [...people.values()]
+    .filter((p) => p.village === villageId && states.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name, activity: activityText(states.get(p.id)) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
 // Everything for the detail view; village = layout of the home village, tick = now,
 // logLimit = number of latest log entries (newest first)
 export function describeNpc(person, state, { village, tick, logLimit = 99 }) {

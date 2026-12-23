@@ -10,6 +10,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Chunk | chunk (`cx`, `cy`) | – | 64×64 tiles |
 | Region | region (`rx`, `ry`) | – | 3×3 chunks, at most one village |
 | Dorf | `village:rx:ry` | village name | |
+| Dorfschild | `sign` | village name, Einwohner | signpost, lists the residents (0037) |
 | Bewohner | resident, `npc:rx:ry:i` | first name | fixed traits of an NPC |
 | Live-Bereich | `liveArea` | – | chunks that are simulated |
 | Handlung | `ACTIONS` | see `label` there | what an NPC can choose |

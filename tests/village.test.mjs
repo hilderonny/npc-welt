@@ -89,6 +89,27 @@ test('grid uses only valid ids', () => {
   }
 });
 
+test('every village has exactly one signpost, beside the roads', () => {
+  const sign = OBJECTS.indexOf('sign');
+  const check = (v) => {
+    const at = [...v.objects.keys()].filter((i) => v.objects[i] === sign);
+    assert.deepEqual(at, [(v.sign.y - v.y0) * v.size + v.sign.x - v.x0], v.id);
+  };
+  const natural = someVillages(SEED, 60);
+  natural.forEach(check);
+  // Forced villages may lie at the coast or in the sea, where the usual place is missing
+  const taken = new Set(natural.map((v) => v.id));
+  let forced = 0;
+  for (let ry = -6; ry < 6; ry++)
+    for (let rx = -6; rx < 6; rx++) {
+      const id = `village:${rx}:${ry}`;
+      if (taken.has(id)) continue;
+      check(villageLayout(SEED, rx, ry, { [id]: { add: true } }));
+      forced++;
+    }
+  assert.ok(forced > 10);
+});
+
 test('overrides: name, number of houses, remove, add', () => {
   const [v] = someVillages(SEED, 1);
   const id = v.id;

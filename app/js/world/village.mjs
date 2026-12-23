@@ -115,7 +115,7 @@ export function villageSite(seed, rx, ry, overrides = {}) {
   return { id, rx, ry, x, y, name: o.name || villageName(seed, rx, ry) };
 }
 
-// Complete village: grid (ground/objects, KEEP = unchanged) and list of buildings
+// Complete village: grid (ground/objects, KEEP = unchanged), list of buildings, tile of the signpost
 export function villageLayout(seed, rx, ry, overrides = {}) {
   const site = villageSite(seed, rx, ry, overrides);
   if (!site) return null;
@@ -169,15 +169,18 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     }
     return { dx, dy, len };
   });
-  // Signpost at the first road
+  // Signpost at the first road (if there is no room: placed after the paths)
+  let sign = null;
+  const setSign = (lx, ly) => {
+    objects[idx(lx, ly)] = O.sign;
+    used[idx(lx, ly)] = 2;
+    sign = { x: x0 + lx, y: y0 + ly };
+  };
   const first = roads.find((r) => r.len > PLAZA_HALF + 2);
   if (first) {
     const sx = R + first.dx * (PLAZA_HALF + 2) + first.dy * (ROAD_HALF + 1);
     const sy = R + first.dy * (PLAZA_HALF + 2) + first.dx * (ROAD_HALF + 1);
-    if (inside(sx, sy) && land(sx, sy)) {
-      objects[idx(sx, sy)] = O.sign;
-      used[idx(sx, sy)] = 2;
-    }
+    if (inside(sx, sy) && land(sx, sy)) setSign(sx, sy);
   }
 
   const rectFree = (lx, ly, w, h, pad) => {
@@ -308,6 +311,15 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     }
   }
 
+  // Every village has a signpost: free land nearest to the plaza, else a corner of the plaza
+  for (let r = PLAZA_HALF + 1; r < R && !sign; r++)
+    for (let dy = -r; dy <= r && !sign; dy++)
+      for (let dx = -r; dx <= r && !sign; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (!used[idx(R + dx, R + dy)] && land(R + dx, R + dy)) setSign(R + dx, R + dy);
+      }
+  if (!sign) setSign(R + PLAZA_HALF, R + PLAZA_HALF);
+
   // Remove trees in the village and around all structures
   for (let ly = 0; ly < SIZE; ly++) {
     for (let lx = 0; lx < SIZE; lx++) {
@@ -320,5 +332,5 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     }
   }
 
-  return { ...site, x0, y0, size: SIZE, ground, objects, buildings };
+  return { ...site, x0, y0, size: SIZE, ground, objects, buildings, sign };
 }

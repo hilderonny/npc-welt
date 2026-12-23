@@ -17,6 +17,7 @@ Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten
 ### Beobachten
 - Verschieben per Wischen, drei Zoomstufen über zwei Knöpfe (kein Zwei-Finger-Zoom): Normal, Chunkübersicht, Global (nicht live).
 - NPC antippen: Die Kamera folgt, die Detailansicht (im Hochformat in der unteren Bildschirmhälfte, im Querformat rechts in voller Höhe) zeigt Eigenschaften, Bedürfnisse, Erinnerungen und das Gedankenprotokoll in Klartext.
+- Dorfschild antippen: Eine Liste zeigt alle Einwohner des Dorfes. Auswählen fokussiert den Einwohner und öffnet seine Detailansicht. Jedes Dorf hat ein Schild.
 - Denken: Sprechblase „…“. Sprechen: Dialogleiste unten mit Porträt und Name, nur für sichtbare NPCs, immer nur ein Satz, ein Gespräch nach dem anderen; Lautsprecherblase am Sprecher. Die vollständige Historie steht im Log.
 
 ### NPCs

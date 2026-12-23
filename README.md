@@ -37,6 +37,7 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 | Wischen oder ziehen | Welt verschieben |
 | **+** und **−** | zwischen Nahansicht, Chunkübersicht und globaler Ansicht wechseln |
 | Bewohner in der Nahansicht antippen | Kamera folgt, Detailansicht mit Zustand, Erinnerungen und Gedanken öffnet sich |
+| Dorfschild in der Nahansicht antippen | Liste aller Einwohner, Auswählen springt zum Bewohner |
 | **×** oder daneben tippen | Bewohner wieder loslassen |
 | **Menü** | Spielstand als Datei exportieren oder importieren |
 

@@ -9,6 +9,7 @@ From two noise maps (height, moisture): ocean, beach, meadow, forest, desert, mo
 ## Villages (`village.mjs`)
 - **Region** = 3×3 chunks, at most one village; 75 % of suitable regions get one. Suitable: centre on meadow, forest or desert, and the 61×61 area is land without mountains (sampled). Up to 8 candidate sites. The centre keeps 42 tiles distance to the region border, so villages never overlap.
 - **Structure:** cobbled plaza 7×7 with a 3×3 well, signpost, four main roads (3 wide, 8–21 long, ending before water), 4–10 houses along the roads, 1–3 fields at the edge, paths from every door to the road (breadth-first search). Trees in the village and 2 tiles around structures are removed.
+- **Signpost:** beside the first road, else on the nearest free land, else on a corner of the plaza; every village has exactly one (tested), `village.sign` is its tile.
 - **Houses:** roof on all rows but the lowest; there the wall with door (middle) and windows. One style per village, slightly varied per house; only brown roofs in the desert.
 - **Names** from syllables, deterministic per region.
 - **Ids:** `village:rx:ry`, buildings `village:rx:ry:well`, `…:house0`, `…:field0` in order of placement. `World.village(rx, ry).buildings` lists position, size and door.

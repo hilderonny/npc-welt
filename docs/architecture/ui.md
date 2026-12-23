@@ -22,6 +22,9 @@ UI texts are German and neutral (no direct address).
 | Zustand | needs as bars with percentage (from 70 % also "!"), personality, skills; below them the thoughts: log as bullets, newest first, at most 99 |
 | Erinnerungen | persons and places by strength, five dots each (one dot: "Name?"), short-term memory as bar and bullets |
 
+## Signpost
+Tapping the signpost of a village in the normal view (same `pickFigure`, the nearest target wins) opens the list of its residents (0037; `data-test="sign"`) in the place of the detail view: portrait, name, activity, by name, refreshed after every tick (`describeResidents`). Choosing one (`focusNpc`) switches to the normal view, follows it and opens its detail view. "×", dragging or tapping elsewhere closes the list.
+
 ## Thinking and speaking
 - Thinking bubble "…" for 6 ticks after a decision; speaker bubble for the speaking time instead (size and arcs by volume). Display only, not saved.
 - Dialogue bar (`data-test="dialog"`, `role="status"`): sentence of an NPC visible on screen and not inside; normal view only. It stays with one conversation until 8 ticks after its last sentence (`sim/dialog.mjs`). Portrait, "Name zu Ziel (laut/leise):", text (loud: larger, quiet: italic). It sits above the detail view if that is open; the zoom buttons move above the bar.

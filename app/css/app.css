@@ -367,6 +367,28 @@ button:focus-visible,
 .memory .muted {
   display: block;
 }
+/* List of residents on the signpost: every row is a button */
+.memory.residents li {
+  display: block;
+}
+.residents button {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  align-items: center;
+  width: calc(100% - 8px);
+  margin: 2px 4px;
+  text-align: left;
+}
+/* One line each: the rows must not jump while the activities change */
+.residents button > span {
+  min-width: 0;
+}
+.residents .muted {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Strength of a memory (decision 0032) */
 .dots {
   display: flex;
