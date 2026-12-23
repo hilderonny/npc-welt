@@ -32,7 +32,6 @@ async function loadJson(url) {
 const TABS = [
   { id: 'state', label: 'Zustand' },
   { id: 'memory', label: 'Erinnerungen' },
-  { id: 'log', label: 'Gedanken' },
 ];
 
 // Strength of a memory: five dots, filled = strong
@@ -97,8 +96,12 @@ const App = {
             <span v-for="t in detail.traits" :key="t.key">{{ t.label }} {{ t.value }}</span>
             <span v-for="s in detail.skills" :key="s.key">Fähigkeit {{ s.label }} {{ s.value }}</span>
           </p>
+          <h2>Gedanken</h2>
+          <ul class="log" data-test="log">
+            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick" aria-hidden="true">•</span><span>{{ e.text }}</span></li>
+          </ul>
           </template>
-          <template v-else-if="tab === 'memory'">
+          <template v-else>
             <h2>Personen ({{ detail.memory.persons.length }})</h2>
             <ul class="memory" data-test="persons">
               <li v-for="p in detail.memory.persons" :key="p.key">
@@ -124,9 +127,6 @@ const App = {
             </ul>
             <p v-else class="empty">Nichts Neues seit dem letzten Schlaf.</p>
           </template>
-          <ul v-else class="log" data-test="log">
-            <li v-for="(e, i) in detail.log" :key="detail.log.length - i + ':' + e.t"><span class="tick" aria-hidden="true">•</span><span>{{ e.text }}</span></li>
-          </ul>
         </div>
       </section>
       <section v-if="dialog" class="dialog" :class="{ raised: detail }" role="status" aria-live="polite" aria-label="Dialog" data-test="dialog">

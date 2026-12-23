@@ -15,13 +15,12 @@ UI texts are German and neutral (no direct address).
 
 ## Following and detail view
 - Tapping (moved less than 8 px) a visible NPC in the normal view selects it (`pickFigure`, ¼ tile slack): the camera follows, a ring marks it. Inside a house the camera stays at the door. Tapping elsewhere, dragging or "×" releases it. The selection is not saved.
-- The detail view covers the lower half, in wide landscape the right side in full height; the NPC stands in the middle of the free area (`freeCentreShift`). Content from `describeNpc` (`app/js/sim/describe.mjs`): portrait, name, village, id, activity, then three tabs (0032; `role="tablist"`, arrow keys). The chosen tab stays when another NPC is tapped. Refreshed after every tick.
+- The detail view covers the lower half, in wide landscape the right side in full height; the NPC stands in the middle of the free area (`freeCentreShift`). Content from `describeNpc` (`app/js/sim/describe.mjs`): portrait, name, village, id, activity, then two tabs (0035; `role="tablist"`, arrow keys). The chosen tab stays when another NPC is tapped. Refreshed after every tick.
 
 | Tab | Content |
 |---|---|
-| Zustand | needs as bars with percentage (from 70 % also "!"), personality, skills |
+| Zustand | needs as bars with percentage (from 70 % also "!"), personality, skills; below them the thoughts: log as bullets, newest first, at most 99 |
 | Erinnerungen | persons and places by strength, five dots each (one dot: "Name?"), short-term memory as bar and bullets |
-| Gedanken | log as bullets, newest first, at most 99 |
 
 ## Thinking and speaking
 - Thinking bubble "…" for 6 ticks after a decision; speaker bubble for 8 ticks after a speech act instead (size and arcs by volume). Display only, not saved.

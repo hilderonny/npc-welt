@@ -14,7 +14,7 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 
 | Dorfleben beobachten | Gedanken lesen |
 |:---:|:---:|
-| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Jonas grüßt Fanny"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit drei Reitern, offen sind die Gedanken: Alma stellt sich jemand Unbekanntem vor"> |
+| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Jonas grüßt Fanny"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit zwei Reitern, unter dem Zustand stehen die Gedanken: Alma hört, wie Gerda sich vorstellt"> |
 | Wer spricht, trägt eine Lautsprecherblase. Der Satz steht unten in der Dialogleiste. | Bedürfnisse, Charakter, Erinnerungen und jede Entscheidung im Klartext. |
 
 | Das Dorf von oben | Die ganze Welt |

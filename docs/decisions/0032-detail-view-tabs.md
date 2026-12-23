@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-23
+- **Note:** two tabs instead of three (0035); dots and bullet lists stay
 
 ## Context
 Memories need room in the detail view, which covers only half of the screen (0024).
