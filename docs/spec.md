@@ -16,7 +16,7 @@ Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten
 
 ### Beobachten
 - Verschieben per Wischen, drei Zoomstufen über zwei Knöpfe (kein Zwei-Finger-Zoom): Normal, Chunkübersicht, Global (nicht live).
-- NPC antippen: Die Kamera folgt, die Detailansicht in der unteren Bildschirmhälfte zeigt Eigenschaften, Bedürfnisse, Erinnerungen und das Gedankenprotokoll in Klartext.
+- NPC antippen: Die Kamera folgt, die Detailansicht (im Hochformat in der unteren Bildschirmhälfte, im Querformat rechts in voller Höhe) zeigt Eigenschaften, Bedürfnisse, Erinnerungen und das Gedankenprotokoll in Klartext.
 - Denken: Sprechblase „…“. Sprechen: Dialogleiste unten mit Porträt und Name, nur für sichtbare NPCs, nur der neueste Satz; Lautsprecherblase am Sprecher. Die vollständige Historie steht im Log.
 
 ### NPCs
@@ -55,7 +55,7 @@ Login, Server, Cloud-Sync, Mehrspieler, Sprachmodelle, Tag-/Nachtzyklus.
 ## Technische Vorgaben
 - PWA auf GitHub Pages, offline nutzbar, keine Anmeldung, keine Fremdabhängigkeiten zur Laufzeit.
 - Vue 3 ohne Build-Schritt für die Bedienung, Canvas 2D für die Welt, Simulation als reine Logik.
-- Hochformat, Smartphone und Tablet zuerst; am PC füllt die Welt die Breite, die Bedienung bleibt eine zentrierte Spalte.
+- Hauptsächlich genutzt auf PC-Bildschirmen im Querformat: Die Welt füllt den Bildschirm, der Infobereich sitzt links oben, die Detailansicht rechts. Tablets im Querformat genauso; im Hochformat und auf Smartphones bleibt die Bedienung eine zentrierte Spalte.
 - Grafik aus den Kenney-Sätzen (CC0), Bedienung im Pergament-Stil. Eigene Kacheln nur wenn nötig und im selben Stil.
 - Oberfläche, NPC-Dialoge und README deutsch, Bedientexte ohne Anrede; NPCs duzen sich.
 

@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ZOOM_LEVELS, createCamera, pan, visibleTiles, zoom } from '../app/js/render/camera.mjs';
+import {
+  ZOOM_LEVELS,
+  createCamera,
+  freeCentreShift,
+  pan,
+  visibleTiles,
+  zoom,
+} from '../app/js/render/camera.mjs';
 
 test('three zoom levels, bounds are respected', () => {
   assert.equal(ZOOM_LEVELS.length, 3);
@@ -34,4 +41,13 @@ test('screen point → tile, and tapping a figure', async () => {
   assert.equal(pickFigure(figures, 5.3, 5.5).id, 'a');
   assert.equal(pickFigure(figures, 6.6, 5.5).id, 'b');
   assert.equal(pickFigure(figures, 9, 9), null);
+});
+
+test('followed figure stands in the middle of the area the detail view leaves free', () => {
+  const cam = createCamera();
+  assert.deepEqual(freeCentreShift(cam, 800, null), { x: 0, y: 0 });
+  const below = { offsetWidth: 382, offsetHeight: 400 };
+  assert.deepEqual(freeCentreShift(cam, 800, below), { x: 0, y: 6.25 });
+  const right = { offsetWidth: 480, offsetHeight: 792 };
+  assert.deepEqual(freeCentreShift(cam, 800, right), { x: 7.5, y: 0 });
 });

@@ -26,7 +26,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Zur Ruhe mahnen | `hush` | Zur Ruhe mahnen | loud call for quiet |
 | Denkblase, Lautsprecherblase | thinking bubble, speaker bubble | – | drawn above the head |
 | Dialogleiste | `dialog` | – | latest visible sentence |
-| Detailansicht | `detail` | – | lower half of the screen |
+| Detailansicht | `detail` | – | lower half of the screen; landscape: right side (0034) |
 | Kurzzeitgedächtnis | `memory.short` | Noch nicht verarbeitet | experiences since the last sleep |
 | Langzeitgedächtnis | `memory.persons`, `memory.places` | Personen, Orte | with strength, shown as dots |
 | Wiedererkennen | `recognise` | – | by look, can be a mix-up |

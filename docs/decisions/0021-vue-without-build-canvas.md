@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-04
+- **Note:** changed for wide landscape screens (0034)
 
 ## Context
 The app is static, runs on GitHub Pages and is used mainly on phones.

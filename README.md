@@ -6,7 +6,7 @@
 
 ### ▶ [Im Browser starten](https://hilderonny.github.io/npc-welt/)
 
-Kostenlos, ohne Anmeldung und ohne Installation. Am schönsten im Hochformat auf Smartphone oder Tablet, läuft aber auch am PC.
+Kostenlos, ohne Anmeldung und ohne Installation. Am schönsten am PC im Querformat, läuft aber auch auf Tablet und Smartphone.
 
 ## Was passiert hier?
 

@@ -5,6 +5,7 @@ import { WALK_TICKS } from './sim/brain.mjs';
 import {
   ZOOM_LEVELS,
   createCamera,
+  freeCentreShift,
   pan,
   pickFigure,
   pxPerTile,
@@ -68,7 +69,7 @@ const App = {
         <p v-if="message" class="message" role="status">{{ message }}</p>
       </nav>
       <p v-if="error" class="message error" role="alert">{{ error }}</p>
-      <section v-if="detail" class="detail" aria-label="Detailansicht" data-test="detail">
+      <section v-if="detail" ref="detail" class="detail" aria-label="Detailansicht" data-test="detail">
         <header class="detail-head">
           <canvas ref="portrait" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
           <div class="detail-title">
@@ -268,12 +269,13 @@ const App = {
         this.lastFigures = figures;
         this.updateDialog(figures);
         // Camera follows the tapped NPC (also when inside a house: then at the door)
-        // With the detail view open the NPC stands in the middle of the upper half of the screen
+        // With the detail view open the NPC stands in the middle of the area left free
         const followed = this.follow && figures.find((f) => f.id === this.follow);
         if (followed) {
-          const shift = this.detail ? this.renderer.height / 4 / pxPerTile(this.cam) : 0;
-          const x = followed.x + 0.5;
-          const y = followed.y + 0.5 + shift;
+          const panel = this.detail && this.$refs.detail;
+          const shift = freeCentreShift(this.cam, this.renderer.height, panel);
+          const x = followed.x + 0.5 + shift.x;
+          const y = followed.y + 0.5 + shift.y;
           if (x !== this.cam.x || y !== this.cam.y) {
             this.cam = { ...this.cam, x, y };
             this.dirty = true;

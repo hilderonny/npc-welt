@@ -53,6 +53,16 @@ export function toWorld(cam, sx, sy, widthPx, heightPx) {
   return { x: (sx - widthPx / 2) / s + cam.x, y: (sy - heightPx / 2) / s + cam.y };
 }
 
+// Offset (tiles) from a followed figure to the camera, so that the figure stands in the middle of the
+// area the detail view leaves free: left of a panel in full height, else the upper half of the screen
+export function freeCentreShift(cam, heightPx, panel) {
+  if (!panel) return { x: 0, y: 0 };
+  const s = pxPerTile(cam);
+  return panel.offsetHeight > heightPx * 0.75
+    ? { x: panel.offsetWidth / 2 / s, y: 0 }
+    : { x: 0, y: heightPx / 4 / s };
+}
+
 // Figure under a world point (a figure covers [x, x+1) × [y, y+1), with some slack for fingers);
 // if there are several, the one with the nearest centre
 export function pickFigure(figures, wx, wy, slack = 0.25) {

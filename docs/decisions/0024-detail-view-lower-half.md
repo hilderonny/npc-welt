@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-04
+- **Note:** changed for wide landscape screens (0034)
 
 ## Context
 The log of an NPC should be readable while watching it.

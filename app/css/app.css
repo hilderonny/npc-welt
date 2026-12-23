@@ -1,4 +1,5 @@
-/* The world fills the whole screen, the controls sit in a centred column. */
+/* The world fills the whole screen, the controls sit in a centred column;
+   on wide landscape screens they move to the edges (end of this file). */
 :root {
   --ui-width: 480px;
   --dialog-height: 84px;
@@ -390,4 +391,44 @@ button:focus-visible,
 .empty {
   margin: 0;
   color: var(--ink-soft);
+}
+/* PC and tablet in landscape (decision 0034): header top left, detail view on the right in full height.
+   The width leaves room for header and detail view side by side. */
+@media (min-width: 960px) and (orientation: landscape) {
+  .ui {
+    --detail-space: 0px;
+    max-width: none;
+  }
+  .ui:has(.detail) {
+    --detail-space: var(--ui-width);
+  }
+  .bar,
+  .menu,
+  .ui > .message {
+    max-width: calc(var(--ui-width) - 24px);
+  }
+  .detail {
+    left: auto;
+    top: 0;
+    height: auto;
+    width: calc(var(--ui-width) - 8px);
+    margin: 4px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  /* Dialogue bar and zoom buttons share the bottom edge of the free area */
+  .dialog,
+  .dialog.raised {
+    left: 12px;
+    right: calc(var(--detail-space) + 76px);
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    max-width: calc(var(--ui-width) - 8px);
+    margin: 0 auto;
+  }
+  .zoom,
+  .zoom.raised,
+  .zoom.over-dialog,
+  .zoom.raised.over-dialog {
+    right: calc(var(--detail-space) + 12px);
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
 }
