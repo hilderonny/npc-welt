@@ -1,5 +1,5 @@
-// Wegfindung A* auf Kacheln (4 Richtungen) in einem begrenzten Fenster um Start und Ziel.
-// Deterministisch: feste Nachbarreihenfolge, Gleichstand nach Einfügereihenfolge.
+// A* path finding on tiles (4 directions) in a limited window around start and target.
+// Deterministic: fixed neighbour order, ties resolved by insertion order.
 
 const DIRS = [
   [1, 0],
@@ -8,7 +8,7 @@ const DIRS = [
   [0, -1],
 ];
 
-// isFree(x, y) → begehbar. Ergebnis: Schritte [[x, y], …] ohne Start, oder null
+// isFree(x, y) → walkable. Result: steps [[x, y], …] without the start, or null
 export function findPath(isFree, sx, sy, gx, gy, { margin = 16, maxNodes = 8000 } = {}) {
   if (sx === gx && sy === gy) return [];
   if (!isFree(gx, gy)) return null;
@@ -50,7 +50,7 @@ export function findPath(isFree, sx, sy, gx, gy, { margin = 16, maxNodes = 8000 
   return steps.reverse();
 }
 
-// Binärer Heap nach (Priorität, Einfügereihenfolge)
+// Binary heap by (priority, insertion order)
 class MinHeap {
   constructor() {
     this.items = [];

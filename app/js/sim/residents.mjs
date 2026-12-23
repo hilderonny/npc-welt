@@ -1,5 +1,5 @@
-// Bewohner eines Dorfs: feste Eigenschaften aus Startwert + Dorf, danach Überschreibungen aus
-// app/config/npcs.json (Schlüssel = NPC-Id). Veränderliches (Ort, Bedürfnisse …) liegt in brain.mjs.
+// Residents of a village: fixed traits from seed + village, then overrides from
+// app/config/npcs.json (key = NPC id). Mutable state (position, needs …) lives in brain.mjs.
 import { Rng, hash32 } from '../core/rng.mjs';
 
 export const TRAITS = ['sociability', 'curiosity', 'patience', 'courage'];
@@ -69,7 +69,7 @@ const FIRST_NAMES = [
 
 export const npcId = (villageId, i) => `npc:${villageId.slice('village:'.length)}:${i}`;
 
-// Liefert alle Bewohner (ohne entfernte) eines Dorfs aus villageLayout()
+// Returns all residents (without removed ones) of a village from villageLayout()
 export function residents(seed, village, overrides = {}) {
   const rng = new Rng(hash32(seed, 707, village.rx, village.ry));
   const houses = village.buildings.filter((b) => b.type === 'house');
@@ -84,7 +84,7 @@ export function residents(seed, village, overrides = {}) {
       const personality = Object.fromEntries(TRAITS.map((t) => [t, rng.int(101)]));
       const skills = {};
       if (fields.length && (k === 0 || rng.int(3) === 0)) skills.farming = 30 + rng.int(41);
-      // Grundraten je Schritt (Bedürfnisse 0..10000)
+      // Base rates per tick (needs 0..10000)
       const rates = { thirst: 8 + rng.int(7), hunger: 5 + rng.int(5), fatigue: 3 + rng.int(4) };
       const id = npcId(village.id, i);
       const npc = {

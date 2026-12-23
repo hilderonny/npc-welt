@@ -20,7 +20,7 @@ export default [
     },
   },
   {
-    files: ['e2e/**/*.mjs'],
+    files: ['tests/e2e/**/*.mjs'],
     languageOptions: {
       globals: { ...globals.browser },
     },

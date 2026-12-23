@@ -1,17 +1,17 @@
-// Dörfer: höchstens eines je Region (REGION_CHUNKS × REGION_CHUNKS Chunks), deterministisch aus
-// Startwert + Regionskoordinaten. Ergebnis ist ein Raster rund um die Dorfmitte, das der Generator
-// in die Chunks einstempelt. Überschreibungen aus app/config/villages.json (Schlüssel = Dorf-Id).
+// Villages: at most one per region (REGION_CHUNKS × REGION_CHUNKS chunks), deterministic from
+// seed + region coordinates. The result is a grid around the village centre that the generator
+// stamps into the chunks. Overrides from app/config/villages.json (key = village id).
 import { Rng, hash32 } from '../core/rng.mjs';
 import { biomeAt } from './biome.mjs';
 import { CHUNK_SIZE, GROUND, KEEP, OBJECTS, ROOF_STYLES, WALL_STYLES } from './tiles.mjs';
 
 export const REGION_CHUNKS = 3;
 export const REGION_SIZE = REGION_CHUNKS * CHUNK_SIZE;
-export const VILLAGE_RADIUS = 30; // halbe Kantenlänge des Dorfrasters
+export const VILLAGE_RADIUS = 30; // half the edge length of the village grid
 const SIZE = 2 * VILLAGE_RADIUS + 1;
-const MARGIN = VILLAGE_RADIUS + 12; // Abstand der Dorfmitte zum Regionsrand
-const CHANCE = 75; // Prozent der geeigneten Regionen mit Dorf
-const ROAD_HALF = 1; // Hauptstraßen 3 Kacheln breit
+const MARGIN = VILLAGE_RADIUS + 12; // distance of the village centre to the region border
+const CHANCE = 75; // percentage of suitable regions that get a village
+const ROAD_HALF = 1; // main roads are 3 tiles wide
 const PLAZA_HALF = 3;
 
 const G = Object.fromEntries(GROUND.map((n, i) => [n, i]));
@@ -79,7 +79,7 @@ export function villageName(seed, rx, ry) {
 
 const LAND = new Set(['meadow', 'forest', 'beach', 'desert']);
 
-// Geeignet: Mitte auf Wiese, Wald oder Wüste, ganzes Dorfgebiet Land ohne Gebirge (Stichproben)
+// Suitable: centre on meadow, forest or desert, whole village area is land without mountains (sampled)
 function suitable(seed, x, y) {
   const mid = biomeAt(seed, x, y);
   if (mid === 'beach' || !LAND.has(mid)) return false;
@@ -92,7 +92,7 @@ function suitable(seed, x, y) {
   return true;
 }
 
-// Lage des Dorfs einer Region (günstig, ohne Raster) – z. B. für die globale Ansicht
+// Location of a region's village (cheap, without grid), e.g. for the global view
 export function villageSite(seed, rx, ry, overrides = {}) {
   const id = villageId(rx, ry);
   const o = overrides[id] || {};
@@ -115,7 +115,7 @@ export function villageSite(seed, rx, ry, overrides = {}) {
   return { id, rx, ry, x, y, name: o.name || villageName(seed, rx, ry) };
 }
 
-// Vollständiges Dorf: Raster (Boden/Gegenstände, KEEP = unverändert) und Gebäudeliste
+// Complete village: grid (ground/objects, KEEP = unchanged) and list of buildings
 export function villageLayout(seed, rx, ry, overrides = {}) {
   const site = villageSite(seed, rx, ry, overrides);
   if (!site) return null;
@@ -126,7 +126,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
   const y0 = site.y - R;
   const ground = new Uint8Array(SIZE * SIZE).fill(KEEP);
   const objects = new Uint8Array(SIZE * SIZE).fill(KEEP);
-  // Belegung: 0 frei, 1 Straße/Platz/Weg, 2 Gebäude/Feld, 3 reserviert (vor der Haustür)
+  // Occupancy: 0 free, 1 road/plaza/path, 2 building/field, 3 reserved (in front of the door)
   const used = new Uint8Array(SIZE * SIZE);
   const idx = (lx, ly) => ly * SIZE + lx;
   const inside = (lx, ly, pad = 0) => lx >= pad && ly >= pad && lx < SIZE - pad && ly < SIZE - pad;
@@ -142,7 +142,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
   };
   const buildings = [];
 
-  // Platz mit Brunnen
+  // Plaza with well
   for (let dy = -PLAZA_HALF; dy <= PLAZA_HALF; dy++)
     for (let dx = -PLAZA_HALF; dx <= PLAZA_HALF; dx++) setGround(R + dx, R + dy, G.cobble);
   for (let dy = -1; dy <= 1; dy++)
@@ -150,7 +150,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
       objects[idx(R + dx, R + dy)] = O[`well_${GRID9[(dy + 1) * 3 + dx + 1]}`];
   buildings.push({ id: `${site.id}:well`, type: 'well', x: site.x - 1, y: site.y - 1, w: 3, h: 3 });
 
-  // Hauptstraßen in vier Richtungen, enden vor Wasser
+  // Main roads in four directions, ending before water
   const DIRS = [
     [1, 0],
     [0, 1],
@@ -169,7 +169,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     }
     return { dx, dy, len };
   });
-  // Wegweiser an der ersten Straße
+  // Signpost at the first road
   const first = roads.find((r) => r.len > PLAZA_HALF + 2);
   if (first) {
     const sx = R + first.dx * (PLAZA_HALF + 2) + first.dy * (ROAD_HALF + 1);
@@ -194,7 +194,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     return corners.every(([x, y]) => land(x, y));
   };
 
-  // Häuser entlang der Straßen; Tür immer unten, davor ein freier Platz für den Weg
+  // Houses along the roads; door always at the bottom, with a free tile in front for the path
   const desert = biomeAt(seed, site.x, site.y) === 'desert';
   const style = rng.int(ROOF_STYLES.length * WALL_STYLES.length);
   const houseTarget = o.houses ?? 4 + rng.int(7);
@@ -206,7 +206,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     const h = 4 + rng.int(2);
     const t = PLAZA_HALF + 2 + rng.int(road.len - PLAZA_HALF);
     const side = rng.int(2) ? 1 : -1;
-    // Neben der Straße: vor der Straße eine Kachel Abstand (bzw. der Platz vor der Haustür)
+    // Beside the road: one tile distance to the road (or the tile in front of the door)
     const near = R - ROAD_HALF - 1;
     const far = R + ROAD_HALF + 2;
     const lx = road.dx ? R + road.dx * t - (w >> 1) : side < 0 ? near - w : far;
@@ -215,7 +215,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     const doorY = ly + h - 1;
     if (!rectFree(lx, ly, w, h, 1) || !inside(doorX, doorY + 1, 1)) continue;
     const s = (style + rng.int(2)) % (ROOF_STYLES.length * WALL_STYLES.length);
-    // Helle Dächer auf Sand wären kaum zu sehen
+    // Light roofs would hardly be visible on sand
     const roof = desert ? 'brown' : ROOF_STYLES[s % ROOF_STYLES.length];
     const wall = WALL_STYLES[Math.floor(s / ROOF_STYLES.length)];
     for (let y = 0; y < h; y++) {
@@ -246,7 +246,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     houses++;
   }
 
-  // Felder am Dorfrand: Reihen mit Pflanzen auf Erde
+  // Fields at the edge of the village: rows of crops on dirt
   const fieldTarget = o.fields ?? 1 + rng.int(3);
   let fields = 0;
   for (let attempt = 0; attempt < 100 && fields < fieldTarget; attempt++) {
@@ -274,7 +274,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     fields++;
   }
 
-  // Wege von jeder Haustür zur nächsten Straße (Breitensuche, deterministische Reihenfolge)
+  // Paths from every door to the nearest road (breadth-first search, deterministic order)
   for (const b of buildings) {
     if (b.type !== 'house') continue;
     const start = idx(b.door.x - x0, b.door.y - y0 + 1);
@@ -308,7 +308,7 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
     }
   }
 
-  // Bäume im Dorf und um alle Anlagen herum entfernen
+  // Remove trees in the village and around all structures
   for (let ly = 0; ly < SIZE; ly++) {
     for (let lx = 0; lx < SIZE; lx++) {
       if (!used[idx(lx, ly)]) continue;

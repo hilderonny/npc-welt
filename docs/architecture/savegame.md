@@ -1,0 +1,17 @@
+# Save, export, import
+
+- Current save in IndexedDB (`npc-welt` → `saves` → `current`), written when the page is hidden, after user actions and every 10 s of play.
+- **Format** (`savegame.mjs`): `npc-welt-save` with `version` (`SAVE_VERSION`), seed, tick, camera, random states, and per activated NPC: position, inside, needs, goal with remaining path, wait, weights, noise, heard, random state, log. Fixed traits are recomputed on load.
+- **Export file:** `spielstand-YYYY-MM-DD.npcwelt.json`. Configuration overrides are not included (M10).
+- **`parseSave`** checks strictly, for import and for the save from IndexedDB. Older versions go through `MIGRATIONS`, newer ones are rejected. If the stored save is unreadable, a new world starts with a message. `repairNpc` fills missing M4 fields, because a faulty version stored version 3 without migrating.
+
+| Version | Change |
+|---|---|
+| 1 | no NPCs |
+| 2 | NPCs with needs, goals, log |
+| 3 | M4: `social`, `quiet`, `noise`, `heard`, last speech act and last `hush` |
+
+A structural change raises `SAVE_VERSION` and adds a migration with a test.
+
+## Configuration changes
+The save stays valid: changed traits apply after reload; new NPCs start at their home; removed NPCs are dropped on load.

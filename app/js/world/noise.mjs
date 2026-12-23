@@ -1,11 +1,11 @@
-// Wertrauschen nur mit Ganzzahlen (Ergebnis 0..65535), deterministisch auf jeder Plattform.
+// Value noise with integers only (result 0..65535), deterministic on every platform.
 import { hash32 } from '../core/rng.mjs';
 
 const ONE = 65536;
 
-// Glättung 3t² − 2t³ in Festkomma (t in 0..65535)
+// Smoothing 3t² − 2t³ in fixed point (t in 0..65535)
 function fade(t) {
-  // Alle Zwischenwerte < 2^53 → exakt
+  // All intermediate values < 2^53 → exact
   return Math.trunc((Math.trunc((t * t) / ONE) * (3 * ONE - 2 * t)) / ONE);
 }
 
@@ -13,7 +13,7 @@ function lerp(a, b, t) {
   return a + Math.trunc(((b - a) * t) / ONE);
 }
 
-// Ein Rausch-Oktav: Gitterabstand `cell` Kacheln
+// One noise octave: grid spacing `cell` tiles
 export function valueNoise(seed, x, y, cell) {
   const gx = Math.floor(x / cell);
   const gy = Math.floor(y / cell);
@@ -25,7 +25,7 @@ export function valueNoise(seed, x, y, cell) {
   return lerp(top, bottom, ty);
 }
 
-// Mehrere Oktaven, grob → fein, Gewichte halbieren sich
+// Several octaves, coarse → fine, weights halve
 export function fractalNoise(seed, x, y, cell, octaves) {
   let sum = 0;
   let weight = 0;

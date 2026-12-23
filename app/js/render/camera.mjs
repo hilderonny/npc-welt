@@ -1,7 +1,7 @@
-// Kamera: Mittelpunkt in Kachel-Koordinaten + Zoomstufe. Reine Logik, ohne DOM.
+// Camera: centre in tile coordinates + zoom level. Pure logic, no DOM.
 import { CHUNK_SIZE } from '../world/generator.mjs';
 
-// Bildschirmpunkte (CSS-Pixel) je Kachel pro Zoomstufe
+// Screen points (CSS pixels) per tile for each zoom level
 export const ZOOM_LEVELS = [
   { id: 'normal', label: 'Normal', pxPerTile: 32 },
   { id: 'chunk', label: 'Chunkübersicht', pxPerTile: 4 },
@@ -16,19 +16,19 @@ export function pxPerTile(cam) {
   return ZOOM_LEVELS[cam.level].pxPerTile;
 }
 
-// Verschieben um Bildschirm-Pixel (Finger bewegt sich nach rechts → Welt nach rechts)
+// Pan by screen pixels (finger moves right → world moves right)
 export function pan(cam, dxPx, dyPx) {
   const s = pxPerTile(cam);
   return { ...cam, x: cam.x - dxPx / s, y: cam.y - dyPx / s };
 }
 
-// +1 = weiter weg, −1 = näher heran; Mittelpunkt bleibt
+// +1 = further away, −1 = closer; the centre stays
 export function zoom(cam, step) {
   const level = Math.min(ZOOM_LEVELS.length - 1, Math.max(0, cam.level + step));
   return { ...cam, level };
 }
 
-// Sichtbarer Bereich in Kacheln (ganzzahlig, inklusive Rand)
+// Visible area in tiles (integers, including the border)
 export function visibleTiles(cam, widthPx, heightPx) {
   const s = pxPerTile(cam);
   const halfW = widthPx / 2 / s;
@@ -41,20 +41,20 @@ export function visibleTiles(cam, widthPx, heightPx) {
   };
 }
 
-// Bildschirmposition einer Kachel-Koordinate
+// Screen position of a tile coordinate
 export function toScreen(cam, x, y, widthPx, heightPx) {
   const s = pxPerTile(cam);
   return { x: (x - cam.x) * s + widthPx / 2, y: (y - cam.y) * s + heightPx / 2 };
 }
 
-// Kachel-Koordinate eines Bildschirmpunkts (Umkehrung von toScreen)
+// Tile coordinate of a screen point (inverse of toScreen)
 export function toWorld(cam, sx, sy, widthPx, heightPx) {
   const s = pxPerTile(cam);
   return { x: (sx - widthPx / 2) / s + cam.x, y: (sy - heightPx / 2) / s + cam.y };
 }
 
-// Figur unter einem Weltpunkt (Figur belegt [x, x+1) × [y, y+1), etwas Spielraum für Finger);
-// bei mehreren die mit der nächsten Mitte
+// Figure under a world point (a figure covers [x, x+1) × [y, y+1), with some slack for fingers);
+// if there are several, the one with the nearest centre
 export function pickFigure(figures, wx, wy, slack = 0.25) {
   let best = null;
   let bestD = Infinity;

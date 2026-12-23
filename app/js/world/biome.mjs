@@ -1,10 +1,10 @@
-// Biome aus zwei Rauschkarten (Höhe, Feuchte). Eigene Datei, damit Generator und Dörfer sie nutzen.
+// Biomes from two noise maps (height, moisture). Separate file, used by generator and villages.
 import { hash32 } from '../core/rng.mjs';
 import { fractalNoise } from './noise.mjs';
 
 export const BIOMES = ['ocean', 'beach', 'meadow', 'forest', 'desert', 'mountains'];
 
-// Biom einer Kachel aus Höhe und Feuchte
+// Biome of a tile from height and moisture
 export function biomeAt(seed, x, y) {
   const height = fractalNoise(hash32(seed, 101), x, y, 2048, 8);
   if (height < 26000) return 'ocean';

@@ -6,14 +6,19 @@
   "author": "hilderonny",
   "license": "0BSD",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node --test --test-concurrency=1 \"test/**/*.test.mjs\"",
-    "test:e2e": "node --test --test-concurrency=1 \"e2e/**/*.test.mjs\"",
-    "lint": "eslint . && prettier --check .",
+    "test": "node --test --test-concurrency=1 --test-reporter=dot \"tests/*.test.mjs\"",
+    "test:meta": "node --test --test-reporter=dot tests/meta.test.mjs",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.mjs\"",
+    "lint": "eslint . && prettier --check --log-level warn .",
     "format": "prettier --write .",
     "sw": "node scripts/gen-sw.mjs",
-    "check": "npm run format && npm run sw && npm run lint && npm test"
+    "fix": "npm run format && npm run sw",
+    "check": "npm run lint --silent && npm test --silent"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

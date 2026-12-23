@@ -1,0 +1,52 @@
+# Spezifikation
+
+_Fachliche Vorgabe des Auftraggebers. Übernommen am 23.12.2026 aus dem bisherigen Konzept (abgestimmt am 03./04. und 07.12.2026). Claude ändert sie nur auf ausdrücklichen Wunsch._
+
+## Ziel und Nutzer
+Eine riesige, aus einem Startwert generierte Pixelwelt in Draufsicht (Stil klassischer Pixel-RPGs) mit Ortschaften, Biomen und NPCs. Der Nutzer spielt nicht mit, er **beobachtet**, wie NPCs entscheiden, sich erinnern und dazulernen. **Gedächtnis und Lernen sind der Sinn der Simulation.** Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki), nicht dessen Code oder Formaten.
+
+Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten, Tode). Änderungen wünscht sich der Nutzer („Dorf X bekommt eine Schmiede“, „Alma soll neugieriger sein“), Claude setzt sie per Konfiguration oder Code um, der Nutzer lädt neu. Der Spielstand bleibt dabei erhalten.
+
+## Funktionen
+
+### Welt
+- Potenziell unbegrenzt, Biome und Dörfer mit Häusern, Brunnen, Straßen und Feldern. Gleicher Startwert ergibt **exakt** gleiche Inhalte; einzelne Dörfer und NPCs lassen sich per Konfiguration überschreiben.
+- Immer Tag. Geschlossene App bedeutet Pause, nichts wird hochgerechnet.
+- Nur die Umgebung des sichtbaren Bereichs ist live, alles andere ist eingefroren und macht bei Rückkehr weiter.
+
+### Beobachten
+- Verschieben per Wischen, drei Zoomstufen über zwei Knöpfe (kein Zwei-Finger-Zoom): Normal, Chunkübersicht, Global (nicht live).
+- NPC antippen: Die Kamera folgt, die Detailansicht in der unteren Bildschirmhälfte zeigt Eigenschaften, Bedürfnisse und das Gedankenprotokoll in Klartext.
+- Denken: Sprechblase „…“. Sprechen: Dialogleiste unten mit Porträt und Name, nur für sichtbare NPCs, nur der neueste Satz; Lautsprecherblase am Sprecher. Die vollständige Historie steht im Log.
+
+### NPCs
+- **Bedürfnisse:** Hunger, Durst, Müdigkeit, Geselligkeit, Ruhe, weitere nach Bedarf. Kein Tagesplan.
+- **Entscheiden:** Bewertung aller Handlungen mit gewichtetem Zufall, Ziele mit Mindestdauer. Persönlichkeit beeinflusst Bewertung und Wirkung.
+- **Kein Sprachmodell.** Sprache aus Vorlagen mit Varianten, abhängig von Stimmung, Beziehung und Anlass.
+- **Keine direkte Kommunikation:** Alles läuft als Ereignis durch die Welt, die Reichweite, Sichtlinie und Lautstärke regelt.
+- **Lärm:** Durcheinanderreden ist gewollt. Lärm stört Ruhe und Verstehen; NPCs können weggehen, zur Ruhe mahnen, lauter reden oder abwarten. Was hilft, sollen sie lernen; ob sie sich koordinieren, soll sich zeigen und nicht vorgegeben sein.
+
+### Gedächtnis und Lernen (noch nicht gebaut)
+- **Kurzzeitgedächtnis:** Ringpuffer mit Bedeutung. **Langzeitgedächtnis:** Einträge zu Personen, Orten, Gebäuden und Gegenständen mit Sympathie, Vertrauen, Gefahr, Bedeutung, zuletzt gesehen. Begrenzte Kapazität; Bedeutendes bleibt länger.
+- **Konsolidierung im Schlaf:** verwerfen, verdichten, abklingen, festigen; hier werden Lerngewichte verrechnet. Bei zu wenig Schlaf läuft das Kurzzeitgedächtnis voll und Schwaches geht verloren.
+- **Wiedererkennen** über Merkmale (Aussehen); Verwechslungen sind erlaubt.
+- **Lernen über Personen und Dinge:** Beziehungswerte im Gedächtnis.
+- **Lernen je Regel/Handlung:** Belohnung ist die Verbesserung von Bedürfnissen und Stimmung seit Zielbeginn, begrenzt.
+- **Fähigkeiten** aus einem festen Katalog (Feldarbeit, Handel, Kochen …): lernen durch Erklärtbekommen, Zuschauen und Üben; Können steigt mit Übung und verblasst ohne.
+
+### Spielstand
+- Bleibt im Gerät; Export und Import als Datei. Ein Import auf einem anderen Gerät setzt **exakt** an derselben Stelle fort. Zwei Durchläufe dürfen dagegen verschieden verlaufen, weil das Scrollen den Live-Bereich bestimmt.
+- Nach Konfigurationsänderungen bleibt er erhalten: Geänderte Eigenschaften gelten ab dem Neuladen, Gedächtnis, Log und Gelerntes bleiben; neue NPCs entstehen an ihrem Startort; entfernte verschwinden, Erinnerungen anderer an sie bleiben; umgezogene werden an den neuen Ort gesetzt.
+
+## Abgrenzung (nicht bauen)
+Login, Server, Cloud-Sync, Mehrspieler, Sprachmodelle, Tag-/Nachtzyklus.
+
+## Technische Vorgaben
+- PWA auf GitHub Pages, offline nutzbar, keine Anmeldung, keine Fremdabhängigkeiten zur Laufzeit.
+- Vue 3 ohne Build-Schritt für die Bedienung, Canvas 2D für die Welt, Simulation als reine Logik.
+- Hochformat, Smartphone und Tablet zuerst; am PC füllt die Welt die Breite, die Bedienung bleibt eine zentrierte Spalte.
+- Grafik aus den Kenney-Sätzen (CC0), Bedienung im Pergament-Stil. Eigene Kacheln nur wenn nötig und im selben Stil.
+- Oberfläche, NPC-Dialoge und README deutsch, Bedientexte ohne Anrede; NPCs duzen sich.
+
+## Ausbaustufen
+Jede Stufe ist in sich lauffähig und getestet. Liste und Stand: [status.md](status.md) (die früheren Stufen 0–7 heißen dort M0–M7).

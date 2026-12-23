@@ -3,3 +3,4 @@ app/vendor/
 *.md
 package-lock.json
 app/sw.js
+tests/meta.test.mjs

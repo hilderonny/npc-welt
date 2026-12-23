@@ -1,9 +1,9 @@
-/* Spielwelt füllt den ganzen Bildschirm, die Bedienung liegt in einer zentrierten Spalte. */
+/* The world fills the whole screen, the controls sit in a centred column. */
 :root {
   --ui-width: 480px;
   --dialog-height: 84px;
   --bg: #1b2a33;
-  /* Pergament-Thema (Entscheidung 04.12.2026): hell, Pixelrahmen, Schrift VT323 */
+  /* Parchment theme (decision 0025): light, pixel frame, font VT323 */
   --paper: #f4e6c4;
   --paper-dark: #e8d3a2;
   --ink: #3b2a1a;
@@ -41,7 +41,7 @@ body {
   padding: 16px;
   color: var(--paper);
 }
-/* Pixelrahmen mit abgestuften Ecken: vier Schatten außen, Zierlinie innen */
+/* Pixel frame with stepped corners: four outer shadows, ornamental line inside */
 .bar,
 .menu,
 .message,
@@ -173,7 +173,7 @@ button:focus-visible,
 .zoom.raised.over-dialog {
   bottom: calc(50dvh + 28px + var(--dialog-height));
 }
-/* Dialogleiste: neuester Satz eines sichtbaren NPC, über der Detailansicht, falls offen */
+/* Dialogue bar: latest sentence of a visible NPC, above the detail view if open */
 .dialog {
   position: absolute;
   left: 0;
@@ -215,7 +215,7 @@ button:focus-visible,
 .dialog-text.soft {
   font-style: italic;
 }
-/* Detailansicht in der unteren Bildschirmhälfte, Welt bleibt oben sichtbar */
+/* Detail view in the lower half of the screen, the world stays visible above */
 .detail {
   position: absolute;
   left: 0;
@@ -283,7 +283,7 @@ button:focus-visible,
   background: var(--frame-light);
   box-shadow: 0 0 0 2px var(--frame);
 }
-/* segmentierte Füllung wie in Pixel-RPGs */
+/* segmented fill as in pixel RPGs */
 .bar-fill {
   display: block;
   height: 100%;

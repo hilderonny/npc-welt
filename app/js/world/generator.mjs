@@ -1,5 +1,5 @@
-// Weltgenerator: erzeugt Chunks aus Startwert + Koordinaten. Gleiche Eingaben → exakt gleiche
-// Inhalte (nur Ganzzahlen, eigener Hash). Dörfer kommen aus village.mjs und werden eingestempelt.
+// World generator: creates chunks from seed + coordinates. Same input → exactly the same content
+// (integers only, own hash). Villages come from village.mjs and are stamped in.
 import { hash32 } from '../core/rng.mjs';
 import { BIOMES, biomeAt } from './biome.mjs';
 import { CHUNK_SIZE, GROUND, KEEP, OBJECTS } from './tiles.mjs';
@@ -19,7 +19,7 @@ const BIOME_TILES = {
   mountains: { ground: G.stone, trees: [O.tree_pine_dark], density: 2 },
 };
 
-// villageAt(rx, ry) liefert das Dorf einer Region (oder null); World übergibt eine gecachte Fassung
+// villageAt(rx, ry) returns the village of a region (or null); World passes a cached version
 export function generateChunk(seed, cx, cy, villageAt = (rx, ry) => villageLayout(seed, rx, ry)) {
   const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   const objects = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
@@ -42,7 +42,7 @@ export function generateChunk(seed, cx, cy, villageAt = (rx, ry) => villageLayou
   return { cx, cy, ground, objects, village: village ? village.id : null };
 }
 
-// Überträgt den Teil des Dorfrasters, der in diesem Chunk liegt
+// Copies the part of the village grid that lies in this chunk
 function stampVillage(v, cx, cy, ground, objects) {
   const ox = cx * CHUNK_SIZE;
   const oy = cy * CHUNK_SIZE;
@@ -60,7 +60,7 @@ function stampVillage(v, cx, cy, ground, objects) {
   }
 }
 
-// Für die globale Zoomstufe: ein Biom je Chunk (Chunkmitte), ohne den Chunk zu erzeugen
+// For the global zoom level: one biome per chunk (its centre) without generating the chunk
 export function chunkBiome(seed, cx, cy) {
   const half = CHUNK_SIZE >> 1;
   return biomeAt(seed, cx * CHUNK_SIZE + half, cy * CHUNK_SIZE + half);

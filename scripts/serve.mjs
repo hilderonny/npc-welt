@@ -1,4 +1,4 @@
-// Kleiner statischer Server für die Entwicklung: liefert app/ unter http://127.0.0.1:PORT aus.
+// Small static server for development: serves app/ at http://127.0.0.1:PORT.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

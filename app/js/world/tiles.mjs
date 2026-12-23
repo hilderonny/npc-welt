@@ -1,7 +1,7 @@
-// Kachel-Ids der Welt. Reihenfolge = Ids in Chunks und Spielständen: nur hinten anfügen.
+// Tile ids of the world. Order = ids in chunks and saves: append only.
 export const CHUNK_SIZE = 64;
 
-// Platzhalter in Dorfrastern: „Kachel nicht verändern“
+// Placeholder in village grids: "leave the tile unchanged"
 export const KEEP = 255;
 
 export const GROUND = ['water', 'grass', 'dirt', 'stone', 'sand', 'cobble'];
@@ -19,7 +19,7 @@ export const OBJECTS = [
   'tree_round',
   'tree_pine',
   'tree_pine_dark',
-  // Stufe 1: Dörfer
+  // M1: villages
   ...ROOF_STYLES.flatMap((s) => parts(`roof_${s}`, GRID9)),
   ...WALL_STYLES.flatMap((s) => parts(`wall_${s}`, WALL_PARTS)),
   ...parts('well', GRID9),
@@ -28,7 +28,7 @@ export const OBJECTS = [
   'sign',
 ];
 
-// Begehbare Gegenstände (alles andere blockiert, Wasser auch)
+// Walkable objects (everything else blocks, water too)
 const WALKABLE_OBJECTS = new Set([null, 'crop_a', 'crop_b']);
 
 export function isWalkable(tile) {

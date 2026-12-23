@@ -1,6 +1,6 @@
-// Simulationsschleife: feste Schritte, nur NPCs im Live-Bereich (Chunk unter der Bildschirmmitte
-// und seine 8 Nachbarn) handeln, alle anderen sind eingefroren. Bewohner eines Dorfs entstehen,
-// sobald ihr Dorf zum ersten Mal live ist; ihr Zustand kommt in den Spielstand.
+// Simulation loop: fixed ticks, only NPCs in the live area (the chunk under the screen centre and
+// its 8 neighbours) act, all others are frozen. Residents of a village are created as soon as
+// their village is live for the first time; their state goes into the save.
 import { Rng, hash32 } from '../core/rng.mjs';
 import { CHUNK_SIZE, isWalkable } from '../world/tiles.mjs';
 import { REGION_CHUNKS } from '../world/village.mjs';
@@ -8,15 +8,15 @@ import { initialState, log, step } from './brain.mjs';
 import { deliver } from './events.mjs';
 import { residents } from './residents.mjs';
 
-export const TICK_MS = 250; // 4 Schritte je Sekunde
-const THINK_TICKS = 6; // so lange steht die Denkblase nach einer Entscheidung
-const SPEAK_TICKS = 8; // so lange steht die Lautsprecherblase nach einem Sprechakt
-const RECENT_MAX = 20; // so viele Sprechereignisse merkt sich die Anzeige
+export const TICK_MS = 250; // 4 ticks per second
+const THINK_TICKS = 6; // how long the thinking bubble stays after a decision
+const SPEAK_TICKS = 8; // how long the speaker bubble stays after a speech act
+const RECENT_MAX = 20; // how many speech events the display remembers
 
 const chunkKey = (cx, cy) => `${cx},${cy}`;
 const chunkOfTile = (x, y) => chunkKey(Math.floor(x / CHUNK_SIZE), Math.floor(y / CHUNK_SIZE));
 
-// Live-Bereich rund um eine Kachel (z. B. Bildschirmmitte), sortiert für feste Reihenfolge
+// Live area around a tile (e.g. the screen centre), sorted for a fixed order
 export function liveArea(x, y) {
   const cx = Math.floor(x / CHUNK_SIZE);
   const cy = Math.floor(y / CHUNK_SIZE);
@@ -27,32 +27,32 @@ export function liveArea(x, y) {
 }
 
 export class Simulation {
-  // saved: { tick, npcs } aus dem Spielstand; npcOverrides aus app/config/npcs.json
-  // talkiness: Gesprächigkeit in Prozent (app/config/world.json → speech.talkiness)
+  // saved: { tick, npcs } from the save; npcOverrides from app/config/npcs.json
+  // talkiness in percent (app/config/world.json → speech.talkiness)
   constructor(world, { saved = null, npcOverrides = {}, talkiness = 100 } = {}) {
     this.world = world;
     this.talkiness = talkiness;
-    this.recentSpeech = []; // letzte Sprechereignisse (nur Anzeige, nicht im Spielstand)
-    this.spoke = new Map(); // Id → { tick, volume } des letzten Sprechakts (Lautsprecherblase)
+    this.recentSpeech = []; // latest speech events (display only, not in the save)
+    this.spoke = new Map(); // id → { tick, volume } of the last speech act (speaker bubble)
     this.overrides = npcOverrides;
     this.tickCount = saved?.tick ?? 0;
-    this.people = new Map(); // Id → feste Eigenschaften
-    this.states = new Map(); // Id → veränderlicher Zustand
+    this.people = new Map(); // id → fixed traits
+    this.states = new Map(); // id → mutable state
     this.rngs = new Map();
     this.activeVillages = new Set();
-    this.thoughts = new Map(); // Id → Schritt der letzten Entscheidung (Denkblase)
-    this.moves = new Map(); // letzte Bewegung je NPC {fx, fy, tick} (nur für weiche Darstellung)
+    this.thoughts = new Map(); // id → tick of the last decision (thinking bubble)
+    this.moves = new Map(); // last movement per NPC {fx, fy, tick} (only for smooth drawing)
     const villageOf = (id) => id.split(':').slice(1, 3).map(Number);
     for (const s of saved?.npcs || []) {
       const [rx, ry] = villageOf(s.id);
       this.activateVillage(rx, ry, false);
-      if (!this.people.has(s.id)) continue; // entfernt (Konfiguration) → fällt weg
+      if (!this.people.has(s.id)) continue; // removed (configuration) → dropped
       this.states.set(s.id, structuredClone(s));
       this.rngs.set(s.id, Rng.fromState(s.rng));
     }
   }
 
-  // Bewohner eines Dorfs anlegen; create = auch Anfangszustände erzeugen
+  // Create the residents of a village; create = also generate initial states
   activateVillage(rx, ry, create = true) {
     const key = `${rx},${ry}`;
     const village = this.world.village(rx, ry);
@@ -78,7 +78,7 @@ export class Simulation {
     return this.tickCount;
   }
 
-  // Ein Schritt. live = Menge von Chunk-Schlüsseln „cx,cy“ (liveArea)
+  // One tick. live = set of chunk keys "cx,cy" (liveArea)
   step(live) {
     this.tickCount++;
     const regions = new Set();
@@ -133,7 +133,7 @@ export class Simulation {
       if (state.x !== fx || state.y !== fy) this.moves.set(id, { fx, fy, tick: this.tickCount });
       if (state.goal?.started === this.tickCount) this.thoughts.set(id, this.tickCount);
     }
-    // Ereignisse am Ende des Schritts zustellen (nur an NPCs im Live-Bereich)
+    // Deliver events at the end of the tick (only to NPCs in the live area)
     const listeners = ids
       .filter((id) => isLive(this.states.get(id)))
       .map((id) => ({ ...this.peerInfo(id, this.states.get(id)), state: this.states.get(id) }));
@@ -146,7 +146,7 @@ export class Simulation {
       this.recentSpeech.splice(0, this.recentSpeech.length - RECENT_MAX);
   }
 
-  // Was andere über einen NPC wahrnehmen können
+  // What others can perceive about an NPC
   peerInfo(id, state) {
     const g = state.goal;
     return {
@@ -162,24 +162,24 @@ export class Simulation {
     };
   }
 
-  // Lautstärke des Sprechakts, falls der NPC gerade spricht (Lautsprecherblase), sonst 0
+  // Volume of the speech act if the NPC is speaking right now (speaker bubble), else 0
   speaking(id, ticks = SPEAK_TICKS) {
     const s = this.spoke.get(id);
     return s && this.tickCount - s.tick < ticks ? s.volume : 0;
   }
 
-  // Alles, was gezeichnet wird: feste Eigenschaften + Zustand
+  // Everything that is drawn: fixed traits + state
   *npcs() {
     for (const [id, state] of this.states) yield { person: this.people.get(id), state };
   }
 
-  // Denkt der NPC gerade nach? (kurz nach jeder Entscheidung, nur Anzeige)
+  // Is the NPC thinking right now? (shortly after every decision, display only)
   isThinking(id, ticks = THINK_TICKS) {
     const t = this.thoughts.get(id);
     return t !== undefined && this.tickCount - t < ticks;
   }
 
-  // Für den Spielstand (Zufallszustände aktualisiert)
+  // For the save (random states updated)
   toSave() {
     const npcs = [];
     for (const id of [...this.states.keys()].sort()) {
