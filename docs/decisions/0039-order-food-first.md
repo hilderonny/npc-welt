@@ -1,6 +1,6 @@
 # 0039 – Food first, then discovering, then passing on
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-24
 
 ## Context
