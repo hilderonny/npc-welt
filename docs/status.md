@@ -5,23 +5,27 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 ## Milestones
 | # | Milestone | Plan | State |
 |---|---|---|---|
-| M0 | Foundation: PWA, generated world, zoom, save | – | done |
-| M1 | Villages | – | done |
-| M2 | NPC basics: residents, needs, decisions, paths | – | done |
-| M3 | Observing: detail view, log, thinking bubble | – | done |
-| M4 | Speaking: events, templates, noise | `plans/M4-speech.md` | done |
-| M5a | Memory: recognition, consolidation in sleep (0031, 0032) | `plans/M5a-memory.md` | done |
-| M5b | Learning: weights per rule, relationships (0031) | – | idea |
-| M12 | Dialogue system: conversations carry knowledge (0028, 0030) | – | idea |
-| M6 | Skills: catalogue, practising, teaching, watching | – | idea |
-| M7 | Performance: simulation in a web worker, measurements on the phone | – | idea |
-| M8 | Look inside houses: tap a house, interior as its own small world | – | idea |
-| M9 | Figures: hair and beard as separate layers, matching colours, walk animation | – | idea |
+| M0–M4 | Foundation, villages, NPCs, observing, speaking | `plans/M4-speech.md` | done |
+| M5a | Memory | `plans/M5a-memory.md` | done |
+| M13 | Food in the world (0038) | – | idea |
+| M14 | Hands and stores | – | idea |
+| M5b | Learning (0031) | – | idea |
+| M15 | Discovering | – | idea |
+| M16 | Tools | – | idea |
+| M5c | Relationships | – | idea |
+| M12 | Dialogue system (0028, 0030) | – | idea |
+| M6 | Passing on skills | – | idea |
+| M17 | Carrying together | – | idea |
+| M18 | Cooking | – | idea |
+| M19 | Building | – | idea |
+| M7 | Performance: web worker, measurements on the phone | – | idea |
+| M8 | Look inside houses: interior as its own small world | – | idea |
+| M9 | Figures: hair and beard as layers, colours, walk animation | – | idea |
 | M10 | Save contains configuration overrides | – | idea |
 | M11 | Link the project from hilderonny.github.io, if missing (0008) | – | idea |
-| LL | Lessons learned: compare with the template, carry improvements back (agenda: `docs/lessons-learned.md`) | – | idea |
+| LL | Lessons learned (agenda: `docs/lessons-learned.md`) | – | idea |
 
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Structure and process follow `hilderonny/kiprojektvorlage` (0013). Next: plan M5b. Unconfirmed: proposals in 0028 (M12).
+Next: plan M13. Contents of M13–M19, M5b, M5c, M6: 0039. Unconfirmed: proposals in 0028 (M12).

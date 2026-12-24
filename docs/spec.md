@@ -5,7 +5,7 @@ _Fachliche Vorgabe des Auftraggebers. Übernommen am 23.12.2026 aus dem bisherig
 ## Ziel und Nutzer
 Eine riesige, aus einem Startwert generierte Pixelwelt in Draufsicht (Stil klassischer Pixel-RPGs) mit Ortschaften, Biomen und NPCs. Der Nutzer spielt nicht mit, er **beobachtet**, wie NPCs entscheiden, sich erinnern und dazulernen. **Gedächtnis und Lernen sind der Sinn der Simulation.** Die NPCs folgen den Grundideen von [npc-ki](https://github.com/hilderonny/npc-ki), nicht dessen Code oder Formaten.
 
-Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten, Tode). Änderungen wünscht sich der Nutzer („Dorf X bekommt eine Schmiede“, „Alma soll neugieriger sein“), Claude setzt sie per Konfiguration oder Code um, der Nutzer lädt neu. Der Spielstand bleibt dabei erhalten.
+NPCs verändern die Welt durch ihr Handeln: Sie ernten und fällen, die Natur wächst nach. Später können sie auch bauen. Geburten und Tode gibt es nicht. Weitere Änderungen wünscht sich der Nutzer („Dorf X bekommt eine Schmiede“, „Alma soll neugieriger sein“), Claude setzt sie per Konfiguration oder Code um, der Nutzer lädt neu. Der Spielstand bleibt dabei erhalten.
 
 ## Funktionen
 
@@ -27,13 +27,20 @@ Die Welt entwickelt sich nicht von selbst weiter (keine neuen Gebäude, Geburten
 - **Keine direkte Kommunikation:** Alles läuft als Ereignis durch die Welt, die Reichweite, Sichtlinie und Lautstärke regelt.
 - **Lärm:** Durcheinanderreden ist gewollt. Lärm stört Ruhe und Verstehen; NPCs können weggehen, zur Ruhe mahnen, lauter reden oder abwarten. Was hilft, sollen sie lernen; ob sie sich koordinieren, soll sich zeigen und nicht vorgegeben sein.
 
+### Nahrung und Entdeckungen (noch nicht gebaut)
+Entschieden am 24.12.2026 ([0038](decisions/0038-food-and-discoveries.md)):
+- **Nahrung** wächst auf Feldern, an Büschen und als Kräuter. Geerntetes ist weg und wächst langsam nach. Feste Feldarbeit gibt es nicht; Tätigkeiten entstehen aus einem Bedarf.
+- **Inventar** nach Plätzen: Zwei Hände sind zwei Plätze. Große Dinge brauchen mehr, ein Baumstamm etwa 10 Plätze oder 5 Leute mit je zwei Händen.
+- **Wer nichts zu essen findet**, wird schwach (langsamer, schlecht gelaunt, denkt fast nur ans Essen), stirbt aber nicht.
+- **Entdecken durch Ausprobieren:** NPCs kombinieren Dinge miteinander oder mit der Welt (Wasser + Pflanze, Stein + Stock, Axt + Baum). Meist passiert nichts, manchmal entsteht etwas Nützliches. So entwickeln sich einzelne Personen und Dörfer verschieden.
+
 ### Gedächtnis und Lernen (Lernen noch nicht gebaut)
 - **Kurzzeitgedächtnis:** Ringpuffer mit Bedeutung. **Langzeitgedächtnis:** Einträge zu Personen, Orten, Gebäuden und Gegenständen mit Sympathie, Vertrauen, Gefahr, Bedeutung, zuletzt gesehen. Begrenzte Kapazität; Bedeutendes bleibt länger.
 - **Konsolidierung im Schlaf:** verwerfen, verdichten, abklingen, festigen; hier werden Lerngewichte verrechnet. Bei zu wenig Schlaf läuft das Kurzzeitgedächtnis voll und Schwaches geht verloren.
 - **Wiedererkennen** über Merkmale (Aussehen); Verwechslungen sind erlaubt.
 - **Lernen über Personen und Dinge:** Beziehungswerte im Gedächtnis.
 - **Lernen je Regel/Handlung:** Belohnung ist die Verbesserung von Bedürfnissen und Stimmung seit Zielbeginn, begrenzt.
-- **Fähigkeiten** aus einem festen Katalog (Feldarbeit, Handel, Kochen …): lernen durch Erklärtbekommen, Zuschauen und Üben; Können steigt mit Übung und verblasst ohne.
+- **Fähigkeiten** entstehen aus Entdeckungen (Wässern, Kochen …): lernen durch Erklärtbekommen, Zuschauen und Üben; Können steigt mit Übung und verblasst ohne.
 
 ### Dialogsystem (noch nicht gebaut)
 Entschieden am 23.12.2026 ([0028](decisions/0028-simple-inner-language.md)):

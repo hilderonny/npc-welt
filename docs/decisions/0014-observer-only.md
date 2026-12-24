@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-04
+- **Note:** NPCs may change the world, first with regrowing nature (0038)
 
 ## Context
 The role of the user and the way the world develops had to be settled first.

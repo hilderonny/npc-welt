@@ -41,4 +41,4 @@ Similarity = sum of equal layers: body 3, hair 3, hat 2, torso 1, legs 1.
 3. Below 300 forgotten, then the weakest above the capacity. The household always stays.
 4. `short` is emptied, the log names both counts.
 
-Memories do not influence decisions or paths yet (M5b).
+Memories do not influence decisions or paths yet (M13, M5b).

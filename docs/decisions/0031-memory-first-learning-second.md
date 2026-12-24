@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-23
+- **Note:** relationships are M5c (0039)
 
 ## Context
 M5 (memory and learning) is too large for one session. So far every NPC knows every name.
