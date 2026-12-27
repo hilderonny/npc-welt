@@ -23,23 +23,23 @@
       "color": "#e4d8bd"
     },
     "tree_oak": {
-      "cell": [13, 11],
+      "cell": [13, 9],
       "color": "#7da131"
     },
     "tree_autumn": {
-      "cell": [14, 11],
+      "cell": [14, 9],
       "color": "#b67223"
     },
     "tree_round": {
-      "cell": [15, 11],
+      "cell": [15, 9],
       "color": "#4c935c"
     },
     "tree_pine": {
-      "cell": [16, 11],
+      "cell": [16, 9],
       "color": "#7ba131"
     },
     "tree_pine_dark": {
-      "cell": [18, 11],
+      "cell": [18, 9],
       "color": "#48925b"
     },
     "cobble": {
