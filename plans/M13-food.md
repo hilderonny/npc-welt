@@ -105,7 +105,7 @@ Hungry NPCs walk to food they remember. Who knows none searches, and asks whoeve
 `npcs.md`, `memory.md`, `speech.md`, `world.md`, `savegame.md`, `simulation.md`, `graphics.md`, `docs/glossary.md`, `docs/spec.md` (heading "noch nicht gebaut"), `README.md` if it mentions field work, `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` and `npm run test:e2e` green
-- [ ] Checked in the running app: searching, asking, eating, regrowing
-- [ ] An old save loads and continues
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` and `npm run test:e2e` green
+- [x] Checked in the running app: searching, asking, eating, regrowing
+- [x] An old save loads and continues
+- [x] Docs and `docs/status.md` updated in the same commit

@@ -238,15 +238,19 @@ const App = {
       this.halted = false;
       this.error = '';
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
-      this.renderer = markRaw(
-        new Renderer(this.$refs.canvas, this.$refs.scene, this.world, assets),
-      );
       this.sim = markRaw(
         new Simulation(this.world, {
           saved: save,
           npcOverrides: this.npcOverrides,
           talkiness: this.config.speech?.talkiness ?? 100,
           characterLayers: assets.tiles.characterLayers,
+        }),
+      );
+      const { food } = this.sim;
+      this.renderer = markRaw(
+        new Renderer(this.$refs.canvas, this.$refs.scene, this.world, {
+          ...assets,
+          stageAt: (object, x, y) => food.stageAt(object, x, y),
         }),
       );
       this.cam = { ...save.camera };
@@ -353,10 +357,14 @@ const App = {
       }
       return list;
     },
-    // Where an NPC looks: along its way, in a conversation at the partner, otherwise as before
+    // Where an NPC looks: along its way, at the partner of a conversation or the bush it eats from,
+    // otherwise as before
     directionFor(id, state, move) {
-      const { partner, phase } = state.goal ?? {};
-      const other = partner && phase === 'act' && this.sim.states.get(partner);
+      const { partner, plant, phase } = state.goal ?? {};
+      const [px, py] = plant ?? [];
+      // A bush stands beside the NPC, everything else under its feet
+      const bush = plant && (px !== state.x || py !== state.y) && { x: px, y: py };
+      const other = phase === 'act' && (partner ? this.sim.states.get(partner) : bush);
       if (move) this.facing.set(id, directionOf(state.x - move.fx, state.y - move.fy));
       else if (other) this.facing.set(id, directionOf(other.x - state.x, other.y - state.y));
       return this.facing.get(id) ?? 'down';

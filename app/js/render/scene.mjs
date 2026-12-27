@@ -24,15 +24,18 @@ export function houseStyle(id) {
   };
 }
 
-// Tile of an object that stands alone (crops are ripe until M13), null for parts of buildings
-export function tileOf(object) {
+// Tile of an object that stands alone, null for parts of buildings and harvested herbs.
+// stage of plants: see sim/food.mjs
+export function tileOf(object, stage = 'ripe') {
   if (object.startsWith('tree_')) return object;
-  if (object.startsWith('crop_')) return `${object}_ripe`;
+  if (object.startsWith('crop_')) return `${object}_${stage}`;
+  if (object.startsWith('bush_')) return stage === 'ripe' ? object : 'bush_empty';
+  if (object.startsWith('herb_')) return stage === 'ripe' ? object : null;
   return null;
 }
 
-function single(object, x, y) {
-  const tile = tileOf(object);
+function single(object, x, y, stage) {
+  const tile = tileOf(object, stage);
   if (!tile) return null;
   if (object.startsWith('tree_'))
     return {
@@ -44,7 +47,9 @@ function single(object, x, y) {
       shadows: [{ tile: 'shadow_tree', x: x * T - 6, y: y * T + 5 }],
     };
   // phase: neighbours sway in turn
-  return { tile, x: x * T, y: y * T - 18, foot: y * T + 13, phase: x };
+  // Ripe crops are two tiles high, everything else one
+  const high = object.startsWith('crop_') && stage === 'ripe';
+  return { tile, x: x * T, y: y * T - (high ? 18 : 2), foot: y * T + 13, phase: x };
 }
 
 // House from the building list, with its smoke; wall = material from the world data
@@ -128,8 +133,9 @@ function eachObject(world, area, fn) {
 }
 
 // Objects that can be seen in the area { x0, y0, x1, y1 } (tiles, inclusive), sorted by foot line.
-// still: true = only what never changes, false = only the rest, left out = everything
-export function objectsIn(world, area, still) {
+// still: true = only what never changes, false = only the rest, left out = everything.
+// stageAt(object, x, y): how far a plant has grown, left out = everything ripe
+export function objectsIn(world, area, still, stageAt = () => 'ripe') {
   const x0 = area.x0 - MARGIN_X;
   const x1 = area.x1 + MARGIN_X;
   const y0 = area.y0 - MARGIN_Y;
@@ -137,7 +143,7 @@ export function objectsIn(world, area, still) {
   const items = [];
   eachObject(world, { x0, y0, x1, y1 }, (object, x, y) => {
     if (still !== undefined && object.startsWith('tree_') !== still) return;
-    const item = single(object, x, y);
+    const item = single(object, x, y, stageAt(object, x, y));
     if (item) items.push(item);
   });
   const near = (x, y, w, h) => x <= x1 && x + w > x0 && y <= y1 && y + h > y0;

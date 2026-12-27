@@ -1,46 +1,44 @@
 // World generator: creates chunks from seed + coordinates. Same input → exactly the same content
 // (integers only, own hash). Villages come from village.mjs and are stamped in.
-import { hash32 } from '../core/rng.mjs';
 import { BIOMES, biomeAt } from './biome.mjs';
 import { CHUNK_SIZE, GROUND, KEEP, OBJECTS } from './tiles.mjs';
+import { natureAt } from './nature.mjs';
 import { REGION_CHUNKS, villageLayout } from './village.mjs';
 
 export { BIOMES, CHUNK_SIZE, GROUND, OBJECTS, biomeAt };
-
-const G = Object.fromEntries(GROUND.map((n, i) => [n, i]));
-const O = Object.fromEntries(OBJECTS.map((n, i) => [n, i]));
-
-const BIOME_TILES = {
-  ocean: { ground: G.water, trees: [], density: 0 },
-  beach: { ground: G.sand, trees: [], density: 0 },
-  meadow: { ground: G.grass, trees: [O.tree_oak, O.tree_round, O.tree_autumn], density: 3 },
-  forest: { ground: G.grass, trees: [O.tree_pine, O.tree_pine_dark, O.tree_oak], density: 40 },
-  desert: { ground: G.sand, trees: [], density: 0 },
-  mountains: { ground: G.stone, trees: [O.tree_pine_dark], density: 2 },
-};
 
 // villageAt(rx, ry) returns the village of a region (or null); World passes a cached version
 export function generateChunk(seed, cx, cy, villageAt = (rx, ry) => villageLayout(seed, rx, ry)) {
   const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
   const objects = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
-  const treeSeed = hash32(seed, 303);
+  const wild = []; // indices of wild food plants
   for (let ty = 0; ty < CHUNK_SIZE; ty++) {
     for (let tx = 0; tx < CHUNK_SIZE; tx++) {
-      const x = cx * CHUNK_SIZE + tx;
-      const y = cy * CHUNK_SIZE + ty;
-      const tiles = BIOME_TILES[biomeAt(seed, x, y)];
       const i = ty * CHUNK_SIZE + tx;
-      ground[i] = tiles.ground;
-      const roll = hash32(treeSeed, x, y);
-      if (tiles.density && roll % 100 < tiles.density) {
-        objects[i] = tiles.trees[(roll >>> 8) % tiles.trees.length];
-      }
+      const n = natureAt(seed, cx * CHUNK_SIZE + tx, cy * CHUNK_SIZE + ty);
+      ground[i] = n.ground;
+      objects[i] = n.object;
+      if (n.wild) wild.push(i);
     }
   }
   const village = villageAt(Math.floor(cx / REGION_CHUNKS), Math.floor(cy / REGION_CHUNKS));
-  if (village) stampVillage(village, cx, cy, ground, objects);
+  if (village) {
+    // A village brings its own plants, counted for its residents
+    for (const i of wild)
+      if (
+        inVillage(
+          village,
+          cx * CHUNK_SIZE + (i % CHUNK_SIZE),
+          cy * CHUNK_SIZE + Math.floor(i / CHUNK_SIZE),
+        )
+      )
+        objects[i] = 0;
+    stampVillage(village, cx, cy, ground, objects);
+  }
   return { cx, cy, ground, objects, village: village ? village.id : null };
 }
+
+const inVillage = (v, x, y) => x >= v.x0 && y >= v.y0 && x < v.x0 + v.size && y < v.y0 + v.size;
 
 // Copies the part of the village grid that lies in this chunk
 function stampVillage(v, cx, cy, ground, objects) {

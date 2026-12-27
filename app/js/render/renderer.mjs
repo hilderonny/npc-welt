@@ -78,7 +78,9 @@ function assemble(image, { tiles }) {
 }
 
 export class Renderer {
-  constructor(canvas, scene, world, { tilesetImage, tileset, tiles }) {
+  // stageAt(object, x, y): how far a plant has grown (sim/food.mjs)
+  constructor(canvas, scene, world, { tilesetImage, tileset, tiles, stageAt }) {
+    this.stageAt = stageAt;
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.world = world;
@@ -295,7 +297,9 @@ export class Renderer {
     }
     // The still objects are already there. Whatever moves is drawn over them, then what stands in
     // front of it once more, cut to its box
-    for (const item of [...objectsIn(this.world, area, false), ...people].sort(byFoot)) {
+    for (const item of [...objectsIn(this.world, area, false, this.stageAt), ...people].sort(
+      byFoot,
+    )) {
       this.drawItem(g, item, v);
       this.cover(item.foot, this.boxOf(item), still, v);
     }

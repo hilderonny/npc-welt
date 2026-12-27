@@ -13,7 +13,7 @@ Drawn by code: `scripts/tiles/` → `npm run tiles` (part of `npm run fix`) → 
 
 `tileset.json`: `tiles` → name → `w`, `h`, `frames` (cells `[column, row]` row by row, `null` = empty); `colors`; `figures`.
 
-New object id: draw its tile, add its colour, extend `tileOf` in `scene.mjs`. The plants of M13 exist already (`crop_*_bare/sprout/ripe`, `bush_*`, `herb_*`); crops always show `ripe` until then.
+New object id: draw its tile, add its colour, extend `tileOf` in `scene.mjs`. Plants have one tile per stage (`food.md`); the chunk overview always shows them ripe.
 
 ## From the world to the picture
 World data has one ground and one object per tile; everything else is derived while drawing. The modules in `app/js/render/` are pure except `renderer.mjs`.
@@ -28,7 +28,7 @@ World data has one ground and one object per tile; everything else is derived wh
 ## Renderer (0043)
 - Two canvases: `.scene` (1 pixel = 1 sprite pixel, enlarged ×2 by CSS) and above it `.world` (screen resolution: bubbles, names, chunk overview; receives the pointer).
 - Blocks of 16×16 tiles are cached as pictures, one per animation frame, at most 96. They contain ground, shadows and all objects with `still: true`.
-- Every frame draws crops, well, smoke and figures over them. `cover()` then repeats the still objects in front, cut to the box of what was drawn. **An object that can change must not be `still`.**
+- Every frame draws plants, well, smoke and figures over them. `cover()` then repeats the still objects in front, cut to the box of what was drawn. **An object that can change must not be `still`.**
 - Clock: `step` = 100 ms; water changes every 2 steps, flowers and crops every 4. `prefers-reduced-motion` → `step` stays 0.
 - Target: below 8 ms per frame with 4× CPU slowdown. Measured in M20a: 4.7 ms (village, 1280×800), 2.2 ms (390×844).
 

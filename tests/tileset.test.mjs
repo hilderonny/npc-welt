@@ -35,7 +35,7 @@ test('every ground and object id has a tile and a colour', () => {
   for (const name of [...GROUND, ...OBJECTS.slice(1)]) assert.match(colors[name], /^#[0-9a-f]{6}$/);
 });
 
-test('plants for M13 are prepared', () => {
+test('every stage of the plants has a tile', () => {
   const stages = ['crop_a', 'crop_b'].flatMap((c) =>
     ['bare', 'sprout', 'ripe'].map((s) => `${c}_${s}`),
   );

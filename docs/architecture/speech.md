@@ -1,6 +1,6 @@
 # Speech, noise, conversations
 
-NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic, intro, called }`, emitted with `ctx.emit` and delivered at the end of the tick (`events.mjs`).
+NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, speaker, name, target, x, y, inside, home, volume, text, topic, intro, called, place }`, emitted with `ctx.emit` and delivered at the end of the tick (`events.mjs`).
 
 | Rule | Value |
 |---|---|
@@ -27,7 +27,7 @@ NPCs never talk directly: a speech act is an event `{ kind, seq, tick, act, spea
 ## Conversation
 State lives in the goal and is saved.
 
-- Initiator `greet` → `greet_back` → topic (`ask_activity`, `smalltalk`, `tell_need` from 50 % need; a topic repeats only when no other is left) → answer (`answer_activity`, `smalltalk_reply`, `comment_need`) → … → `farewell` from both.
+- Initiator `greet` → `greet_back` → topic (`ask_activity`, `smalltalk`, `tell_need` from 50 % need; a topic repeats only when no other is left) → answer (`answer_activity`, `smalltalk_reply`, `comment_need`, about hunger also `tell_food`, see `food.md`) → … → `farewell` from both.
 - Speaking time `speechTicks(text)`: 14 characters per second. The answer starts 3–5 ticks after its end (0036); at least 6 ticks between own speech acts.
 - After the farewell an NPC stands still until it is said; the initiator also waits for the answer.
 - Timeout after the own sentence ends: 12 ticks (initiator), 20 (answering NPC).
@@ -48,6 +48,6 @@ State lives in the goal and is saved.
 ## Templates (`speech.mjs`)
 - Per act at least 4 variants without a condition, plus variants with one: bad mood (mean of all needs ≥ 60 %), trait from a value, need.
 - A variant with `{name}` is an introduction and used only with `intro`; `{target}` only when the name is known. Several conditions must all hold.
-- Placeholders `{name}`, `{target}`, `{called}`, `{need}`, `{activity}`, `{place}`, `{village}`. German, informal village tone.
+- Placeholders `{name}`, `{target}`, `{called}`, `{need}`, `{activity}`, `{place}`, `{direction}`, `{village}`. German, informal village tone.
 
 Talkiness: `app/config/world.json` → `"speech": { "talkiness": 100 }` (percent).

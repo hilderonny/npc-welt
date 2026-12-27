@@ -11,7 +11,7 @@ export const TRAIT_LABELS = {
   patience: 'Geduld',
   courage: 'Mut',
 };
-const SKILL_LABELS = { farming: 'Feldarbeit' };
+const SKILL_LABELS = {}; // skills come with M6
 
 // What the NPC is doing right now, in one sentence
 export function activityText(state) {
@@ -33,11 +33,17 @@ export function agoText(ticks) {
   return min < 60 ? `vor ${min} min` : `vor ${Math.floor(min / 60)} h`;
 }
 
-const DID = { drink: 'getrunken', eat: 'gegessen', work: 'gearbeitet' };
+const DID = { drink: 'getrunken', eat: 'gegessen', sleep: 'geschlafen', work: 'gearbeitet' }; // work: saves from before M13
 
 // One entry of the short-term memory as text
-function experienceText(e, where) {
+function experienceText(e, where, title) {
   switch (e.kind) {
+    case 'found':
+      return `${title} entdeckt`;
+    case 'told':
+      return `Von ${toSomeone(e.from.name)} gehört: ${title}`;
+    case 'empty':
+      return `${upper(where)} nichts gefunden`;
     case 'seen':
       return `${upper(someone(e.name))} ${where} gesehen`;
     case 'talked':
@@ -50,6 +56,8 @@ function experienceText(e, where) {
       return `${upper(where)} ${DID[e.action]}`;
   }
 }
+
+const heardFrom = ({ from }) => (from === 'self' ? '' : `von ${toSomeone(from.name)} gehört`);
 
 // Memories for the detail view, village = layout of the home village
 export function describeMemory(person, memory, village, tick) {
@@ -70,10 +78,12 @@ export function describeMemory(person, memory, village, tick) {
     places: [...memory.places].sort(order).map((p) => ({
       key: p.place,
       name: placeTitle(p.place, person, village),
-      text: agoText(tick - p.seen),
+      text: [heardFrom(p), agoText(tick - p.seen)].filter(Boolean).join(' · '),
       dots: dots(p.strength),
     })),
-    short: memory.short.map((e) => experienceText(e, phrase(e.place))).reverse(),
+    short: memory.short
+      .map((e) => experienceText(e, phrase(e.place), placeTitle(e.place, person, village)))
+      .reverse(),
     shortMax: SHORT_MAX,
   };
 }

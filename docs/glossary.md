@@ -22,7 +22,9 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Ruhebedarf | `quiet` | Ruhebedarf | high = disturbed |
 | Lärm | `noise` | Lärm | 0–10000 per listener |
 | Neugier, Geduld, Mut | `curiosity`, `patience`, `courage` | same as term | personality 0–100 |
-| Feldarbeit | `farming` (skill), `work` (action) | Feldarbeit | |
+| Nahrung | `Food`, `PLANTS` | Beeren, Kräuter, Feld | plants that are eaten and regrow |
+| Essen, Essen suchen | `eat`, `search` | same as term | with and without a known food place |
+| Hörensagen | `from`, kind `told` | von … gehört | place known from others |
 | Sprechakt | `act` (`ACTS`) | – | kind of utterance |
 | Hulk-Sprache | inner language (0028) | bold words | minimal language NPCs use internally |
 | Gesprächigkeit | `talkiness` | – | factor in percent |

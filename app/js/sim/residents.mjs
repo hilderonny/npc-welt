@@ -82,8 +82,9 @@ export function residents(seed, village, overrides = {}) {
     for (let k = 0; k < count; k++, i++) {
       const name = names.splice(rng.int(names.length), 1)[0] || `Gast ${i}`;
       const personality = Object.fromEntries(TRAITS.map((t) => [t, rng.int(101)]));
-      const skills = {};
-      if (fields.length && (k === 0 || rng.int(3) === 0)) skills.farming = 30 + rng.int(41);
+      // Until M13 there was a skill for field work. Its random numbers are still drawn, otherwise
+      // rates, personality and names of everybody after it would change
+      if (fields.length && (k === 0 || rng.int(3) === 0)) rng.int(41);
       // Base rates per tick (needs 0..10000)
       const rates = { thirst: 8 + rng.int(7), hunger: 5 + rng.int(5), fatigue: 3 + rng.int(4) };
       const id = npcId(village.id, i);
@@ -93,7 +94,7 @@ export function residents(seed, village, overrides = {}) {
         name,
         lookSeed: hash32(seed, 708, village.rx, village.ry, i),
         personality,
-        skills,
+        skills: {},
         rates,
         home: house.id,
       };

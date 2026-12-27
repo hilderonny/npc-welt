@@ -1,6 +1,7 @@
 // Memory of an NPC (pure, integers only): short-term entries with a weight, long-term persons and
 // places with a strength, recognition by look, consolidation in sleep. Persons carry no NPC id.
 import { LAYER_ORDER } from '../world/character.mjs';
+import { isFoodPlace } from './food.mjs';
 
 export const SHORT_MAX = 20;
 const PERSONS_MAX = 20;
@@ -12,7 +13,20 @@ const FADE = 700; // what was not refreshed keeps this much (of 1000) per sleep
 const FORGET = 300; // weaker entries are dropped
 export const FADED = 2000; // below this a person can be mixed up with a similar one
 const SIMILAR = 5; // from this similarity (0..10) on
-const WEIGHT = { seen: 200, noise: 400, did: 600, named: 800, talked: 1500 };
+const WEIGHT = {
+  seen: 200,
+  empty: 200, // food place without anything ripe
+  noise: 400,
+  found: 400, // food place seen
+  did: 600,
+  named: 800,
+  told: 800, // food place heard of
+  talked: 1500,
+};
+// Only these make a place known as food: whoever just stands on a field has not noticed anything
+const FOOD_KINDS = new Set(['found', 'told', 'did']);
+const FOOD_SLOTS = 8; // of the short-term memory
+const isFoodEntry = (e) => FOOD_KINDS.has(e.kind) && isFoodPlace(e.place);
 const LAYER_WEIGHT = { body: 3, hair: 3, hat: 2, torso: 1, legs: 1 };
 
 const sameCell = (a, b) => (a && b ? a[0] === b[0] && a[1] === b[1] : !a && !b);
@@ -39,25 +53,33 @@ export function initialMemory({ tick, home, housemates, places }) {
   };
 }
 
-// New experience { t, kind, place, look?, name?, action? }. `short` stays in chronological order.
-export function remember(memory, { t, kind, place, look = null, name = null, action }) {
+// New experience { t, kind, place, look?, name?, action?, from? }; from = { look, name } of whoever
+// told it. `short` stays in chronological order.
+export function remember(memory, { t, kind, place, look = null, name = null, action, from }) {
   const list = memory.short;
   const i = list.findIndex(
     (e) => e.kind === kind && e.place === place && e.action === action && sameLook(e.look, look),
   );
   if (i >= 0) {
     const [e] = list.splice(i, 1);
-    list.push({ ...e, t, name: name ?? e.name, n: Math.min(REPEAT_MAX, e.n + 1) });
+    list.push({
+      ...e,
+      t,
+      name: name ?? e.name,
+      n: Math.min(REPEAT_MAX, e.n + 1),
+      ...(from && { from }),
+    });
     return;
   }
-  list.push({ t, kind, look, name, place, w: WEIGHT[kind], n: 1, ...(action && { action }) });
+  const extra = { ...(action && { action }), ...(from && { from }) };
+  list.push({ t, kind, look, name, place, w: WEIGHT[kind], n: 1, ...extra });
   if (list.length <= SHORT_MAX) return;
-  // Full: the least important goes, the oldest first
-  let drop = 0;
-  list.forEach((e, k) => {
-    if (e.w * e.n < list[drop].w * list[drop].n) drop = k;
-  });
-  list.splice(drop, 1);
+  // Full: the least important goes, the oldest first. Food places keep up to FOOD_SLOTS entries, a
+  // hungry NPC must not forget at once what it has just found
+  const known = list.filter(isFoodEntry);
+  const pool = known.length > FOOD_SLOTS ? known.slice(0, -1) : list.filter((e) => !isFoodEntry(e));
+  const least = pool.reduce((a, b) => (b.w * b.n < a.w * a.n ? b : a));
+  list.splice(list.indexOf(least), 1);
 }
 
 // Who is this? → { look, name } as remembered (name null = face without a name) or null = stranger.
@@ -97,6 +119,7 @@ export function consolidate(memory) {
     return item;
   };
   for (const e of memory.short) {
+    if (e.kind === 'empty') continue; // nothing to strengthen there
     if (e.look) {
       const found = memory.persons.find((p) => sameLook(p.look, e.look));
       const extra = { look: e.look, name: null, household: false };
@@ -104,7 +127,10 @@ export function consolidate(memory) {
       item.name = e.name ?? item.name;
     } else {
       const found = memory.places.find((p) => p.place === e.place);
-      strengthen(memory.places, found, e, {});
+      const item = strengthen(memory.places, found, e, {});
+      // Hearsay stays hearsay until the NPC has been there or seen it
+      if (e.kind !== 'told') item.from = 'self';
+      else if (!found) item.from = e.from;
     }
   }
   const before = memory.persons.length + memory.places.length;
@@ -128,6 +154,15 @@ function keep(list, max) {
     .sort((a, b) => a.strength - b.strength || a.seen - b.seen);
   const drop = new Set(weakest.slice(0, Math.max(0, rest.length - max)));
   return rest.filter((p) => !drop.has(p));
+}
+
+// Known food places, from the short-term and the long-term memory: Map place → strength
+export function foodStrengths(memory) {
+  const known = new Map();
+  const add = (place, s) => isFoodPlace(place) && known.set(place, (known.get(place) ?? 0) + s);
+  for (const p of memory.places) add(p.place, p.strength);
+  for (const e of memory.short) if (isFoodEntry(e)) add(e.place, e.w * e.n);
+  return known;
 }
 
 // Strength as 1..5 dots

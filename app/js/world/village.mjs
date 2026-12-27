@@ -3,7 +3,16 @@
 // stamps into the chunks. Overrides from app/config/villages.json (key = village id).
 import { Rng, hash32 } from '../core/rng.mjs';
 import { biomeAt } from './biome.mjs';
-import { CHUNK_SIZE, GROUND, KEEP, OBJECTS, ROOF_STYLES, WALL_STYLES } from './tiles.mjs';
+import { BUSHES, HERBS, treeAt } from './nature.mjs';
+import {
+  CHUNK_SIZE,
+  GROUND,
+  KEEP,
+  OBJECTS,
+  ROOF_STYLES,
+  WALL_STYLES,
+  isWalkable,
+} from './tiles.mjs';
 
 export const REGION_CHUNKS = 3;
 export const REGION_SIZE = REGION_CHUNKS * CHUNK_SIZE;
@@ -13,6 +22,7 @@ const MARGIN = VILLAGE_RADIUS + 12; // distance of the village centre to the reg
 const CHANCE = 75; // percentage of suitable regions that get a village
 const ROAD_HALF = 1; // main roads are 3 tiles wide
 const PLAZA_HALF = 3;
+const PLANT_DISTANCE = 10; // wild food keeps this distance from the village centre
 
 const G = Object.fromEntries(GROUND.map((n, i) => [n, i]));
 const O = Object.fromEntries(OBJECTS.map((n, i) => [n, i]));
@@ -113,6 +123,104 @@ export function villageSite(seed, rx, ry, overrides = {}) {
   const x = rx * REGION_SIZE + half;
   const y = ry * REGION_SIZE + half;
   return { id, rx, ry, x, y, name: o.name || villageName(seed, rx, ry) };
+}
+
+// Bushes fill the gap between the estimated demand (17 per house and tick) and the fields
+// (nourishes / regrows, see sim/food.mjs: crop 25/24, bush 10/3); in the desert 20 % fewer
+function bushCount(houses, crops, desert) {
+  const n = Math.max(6, Math.ceil(((17 * 24 * houses - 25 * crops) * 3) / 240));
+  return desert ? Math.ceil((n * 4) / 5) : n;
+}
+
+const AROUND = [
+  [0, -1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+  [-1, -1],
+]; // clockwise, so that neighbours in the list touch
+
+// Bushes in groups of 3–7 of one colour, herbs one by one. Bushes block: they only stand where all
+// ways stay open. herbs = [min, max] or null
+function plantFood({ rng, objects, bushes, herbs, open, room }) {
+  const reach = new Uint8Array(SIZE * SIZE); // walkable from the plaza
+  const at = (x, y) => y * SIZE + x;
+  const start = VILLAGE_RADIUS + PLAZA_HALF;
+  const queue = [[start, start]];
+  reach[at(start, start)] = 1;
+  while (queue.length) {
+    const [x, y] = queue.pop();
+    for (const [dx, dy] of AROUND) {
+      if (dx && dy) continue;
+      const [nx, ny] = [x + dx, y + dy];
+      if (!open(nx, ny) || reach[at(nx, ny)]) continue;
+      reach[at(nx, ny)] = 1;
+      queue.push([nx, ny]);
+    }
+  }
+  const spots = [];
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < SIZE; x++) if (reach[at(x, y)] && room(x, y)) spots.push([x, y]);
+  if (!spots.length) return;
+
+  const sides = (x, y) =>
+    AROUND.filter(([dx, dy]) => !(dx && dy) && reach[at(x + dx, y + dy)]).length;
+  const isBush = (x, y) => BUSHES.includes(objects[at(x, y)]);
+  // Its walkable sides stay connected around it, and no bush beside it loses its last side
+  const fits = (x, y) => {
+    if (!reach[at(x, y)] || !room(x, y)) return false;
+    const ring = AROUND.map(([dx, dy]) => reach[at(x + dx, y + dy)]);
+    let runs = 0;
+    for (let i = 0; i < 8; i += 2) if (ring[i] && !(ring[i + 1] && ring[(i + 2) % 8])) runs++;
+    const closed = ring.every(Boolean);
+    if (runs !== 1 && !closed) return false;
+    return AROUND.every(
+      ([dx, dy]) => (dx && dy) || !isBush(x + dx, y + dy) || sides(x + dx, y + dy) > 1,
+    );
+  };
+  const set = (x, y, id) => {
+    objects[at(x, y)] = id;
+    reach[at(x, y)] = 0;
+  };
+
+  let left = bushes;
+  for (let attempt = 0; attempt < 400 && left > 0; attempt++) {
+    // Never leave a rest of 1 or 2
+    let size = left <= 7 ? left : Math.min(3 + rng.int(5), left - 3);
+    size = Math.max(3, size);
+    const color = BUSHES[rng.int(BUSHES.length)];
+    const [cx, cy] = spots[rng.int(spots.length)];
+    if (!fits(cx, cy)) continue;
+    const before = objects[at(cx, cy)];
+    const group = [[cx, cy, before]];
+    set(cx, cy, color);
+    for (let k = 0; k < 40 && group.length < size; k++) {
+      const [gx, gy] = group[rng.int(group.length)];
+      const [dx, dy] = AROUND[rng.int(8)];
+      if (!fits(gx + dx, gy + dy)) continue;
+      group.push([gx + dx, gy + dy, objects[at(gx + dx, gy + dy)]]);
+      set(gx + dx, gy + dy, color);
+    }
+    if (group.length < 3) {
+      for (const [x, y, id] of group) {
+        objects[at(x, y)] = id;
+        reach[at(x, y)] = 1;
+      }
+      continue;
+    }
+    left -= group.length;
+  }
+  if (!herbs) return;
+  left = herbs[0] + rng.int(herbs[1] - herbs[0] + 1);
+  for (let attempt = 0; attempt < 400 && left > 0; attempt++) {
+    const [x, y] = spots[rng.int(spots.length)];
+    if (!reach[at(x, y)] || HERBS.includes(objects[at(x, y)])) continue;
+    objects[at(x, y)] = HERBS[rng.int(HERBS.length)];
+    left--;
+  }
 }
 
 // Complete village: grid (ground/objects, KEEP = unchanged), list of buildings, tile of the signpost
@@ -331,6 +439,30 @@ export function villageLayout(seed, rx, ry, overrides = {}) {
         }
     }
   }
+
+  // Last step, with its own random numbers: nothing else moves because of the plants
+  const crops = objects.filter((id) => id === O.crop_a || id === O.crop_b).length;
+  plantFood({
+    rng: new Rng(hash32(seed, 506, rx, ry)),
+    objects,
+    bushes: bushCount(houses, crops, desert),
+    herbs: desert ? null : [8, 14],
+    // Walkable at the start; 0 = trees were removed here
+    open: (lx, ly) =>
+      inside(lx, ly) &&
+      land(lx, ly) &&
+      (objects[idx(lx, ly)] === KEEP
+        ? !treeAt(seed, x0 + lx, y0 + ly)
+        : isWalkable({ object: OBJECTS[objects[idx(lx, ly)]] })),
+    // Room for plants: natural ground, away from structures and the centre
+    room: (lx, ly) => {
+      if (!inside(lx, ly, 2) || !land(lx, ly)) return false;
+      if (Math.max(Math.abs(lx - R), Math.abs(ly - R)) < PLANT_DISTANCE) return false;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) if (used[idx(lx + dx, ly + dy)]) return false;
+      return true;
+    },
+  });
 
   return { ...site, x0, y0, size: SIZE, ground, objects, buildings, sign };
 }

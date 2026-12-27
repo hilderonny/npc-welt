@@ -27,7 +27,7 @@ NPCs verändern die Welt durch ihr Handeln: Sie ernten und fällen, die Natur w�
 - **Keine direkte Kommunikation:** Alles läuft als Ereignis durch die Welt, die Reichweite, Sichtlinie und Lautstärke regelt.
 - **Lärm:** Durcheinanderreden ist gewollt. Lärm stört Ruhe und Verstehen; NPCs können weggehen, zur Ruhe mahnen, lauter reden oder abwarten. Was hilft, sollen sie lernen; ob sie sich koordinieren, soll sich zeigen und nicht vorgegeben sein.
 
-### Nahrung und Entdeckungen (noch nicht gebaut)
+### Nahrung und Entdeckungen (Schwäche und Entdeckungen noch nicht gebaut)
 Entschieden am 24.12.2026 ([0038](decisions/0038-food-and-discoveries.md)):
 - **Nahrung** wächst auf Feldern, an Büschen und als Kräuter. Geerntetes ist weg und wächst langsam nach. Feste Feldarbeit gibt es nicht; Tätigkeiten entstehen aus einem Bedarf.
 - **Inventar** nach Plätzen: Zwei Hände sind zwei Plätze. Große Dinge brauchen mehr, ein Baumstamm etwa 10 Plätze oder 5 Leute mit je zwei Händen.

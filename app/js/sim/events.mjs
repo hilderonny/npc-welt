@@ -101,6 +101,7 @@ export function deliver(events, listeners, { isFree, rngOf }) {
         text: ev.text,
         topic: ev.topic,
         intro: ev.intro, // speaker says the own name
+        place: ev.place ?? null, // food place told about
         called: ev.called, // name used for the target, or null
         loudness: loud,
         understood: !rng || rng.int(100) >= miss,

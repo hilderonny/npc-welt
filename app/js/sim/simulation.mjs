@@ -7,6 +7,7 @@ import { appearanceFromSeed } from '../world/character.mjs';
 import { REGION_CHUNKS } from '../world/village.mjs';
 import { initialState, log, step } from './brain.mjs';
 import { deliver } from './events.mjs';
+import { Food, plantOf } from './food.mjs';
 import { initialMemory, recognise } from './memory.mjs';
 import { placeOf } from './places.mjs';
 import { residents } from './residents.mjs';
@@ -30,7 +31,7 @@ export function liveArea(x, y) {
 }
 
 export class Simulation {
-  // saved: { tick, npcs } from the save; npcOverrides from app/config/npcs.json
+  // saved: { tick, npcs, food } from the save; npcOverrides from app/config/npcs.json
   // talkiness in percent (app/config/world.json → speech.talkiness)
   // characterLayers from tiles.json: NPCs recognise each other by their look
   constructor(world, { saved = null, npcOverrides = {}, talkiness = 100, characterLayers }) {
@@ -42,6 +43,7 @@ export class Simulation {
     this.spoke = new Map(); // id → { tick, volume, ticks } of the last speech act (speaker bubble)
     this.overrides = npcOverrides;
     this.tickCount = saved?.tick ?? 0;
+    this.food = new Food(world, saved?.food);
     this.people = new Map(); // id → fixed traits
     this.states = new Map(); // id → mutable state
     this.rngs = new Map();
@@ -126,7 +128,9 @@ export class Simulation {
       const [rx, ry] = r.split(',').map(Number);
       this.activateVillage(rx, ry);
     }
+    this.food.grow(live);
     const isFree = (x, y) => isWalkable(this.world.tile(x, y));
+    const isClear = (x, y) => isFree(x, y) || plantOf(this.world.tile(x, y).object) !== null;
     const canEnter = (x, y) => live.has(chunkOfTile(x, y));
     const isLive = (state) => live.has(chunkOfTile(state.x, state.y));
     const ids = [...this.states.keys()].sort();
@@ -155,10 +159,11 @@ export class Simulation {
         tick: this.tickCount,
         rng: this.rngs.get(id),
         isFree,
+        isClear,
         canEnter,
         village,
         home: village.buildings.find((b) => b.id === person.home),
-        fields: village.buildings.filter((b) => b.type === 'field'),
+        food: this.food,
         talkiness: this.talkiness,
         emit,
         peer,
@@ -222,6 +227,6 @@ export class Simulation {
       const s = this.states.get(id);
       npcs.push(structuredClone({ ...s, rng: this.rngs.get(id).state() }));
     }
-    return { tick: this.tickCount, npcs };
+    return { tick: this.tickCount, npcs, food: this.food.toSave() };
   }
 }

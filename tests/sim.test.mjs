@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { findPath } from '../app/js/sim/path.mjs';
 import { agoText, describeMemory } from '../app/js/sim/describe.mjs';
-import { residents } from '../app/js/sim/residents.mjs';
+import { npcId, residents } from '../app/js/sim/residents.mjs';
 import { Simulation, liveArea } from '../app/js/sim/simulation.mjs';
 import { createSave, parseSave, serializeSave } from '../app/js/core/savegame.mjs';
 import { World } from '../app/js/world/world.mjs';
@@ -55,6 +55,16 @@ test('residents: deterministic, unique ids, with home and personality', () => {
   }
 });
 
+test('residents are the same as before M13 (random numbers of field work are still drawn)', () => {
+  const { world, v } = setup();
+  const list = residents(SEED, world.village(v.rx, v.ry));
+  assert.deepEqual(
+    list.map((p) => `${p.name} ${Object.values(p.rates).join('/')}`),
+    RESIDENTS,
+  );
+  assert.equal(list[0].id, npcId(v.id, 0));
+});
+
 test('overrides for NPCs: name, personality, removal', () => {
   const { world, v } = setup();
   const [first, second] = residents(SEED, world.village(v.rx, v.ry));
@@ -73,7 +83,8 @@ test('NPCs act: drink, eat, sleep; log and needs stay within bounds', () => {
   const mine = [...sim.npcs()].filter((n) => n.person.village === v.id);
   assert.ok(mine.length > 0);
   const text = mine.flatMap((n) => n.state.log.map((l) => l.text)).join('\n');
-  for (const word of ['Getrunken', 'Satt', 'Ausgeschlafen']) assert.match(text, new RegExp(word));
+  for (const word of ['Getrunken', 'Bin satt', 'Ausgeschlafen'])
+    assert.match(text, new RegExp(word));
   for (const { state } of mine)
     for (const val of Object.values(state.needs)) assert.ok(val >= 0 && val <= 10000);
 });
@@ -228,11 +239,16 @@ test('detail view: memories as text', () => {
         known({ name: 'Karl', strength: 9000, household: true, seen: 480 }),
       ],
       places: [
-        { place: 'village:0:0:field0', seen: 0, strength: 5000 },
-        { place: person.home, seen: 480, strength: 9000 },
+        { place: 'village:0:0:field0', seen: 0, strength: 5000, from: 'self' },
+        { place: person.home, seen: 480, strength: 9000, from: 'self' },
+        { place: 'bush:-1:-4', seen: 720, strength: 800, from: { look, name: 'Berta' } },
       ],
       short: [
         entry({ kind: 'did', action: 'work' }),
+        entry({ kind: 'did', action: 'eat', place: 'herb:3:0' }),
+        entry({ kind: 'empty' }),
+        entry({ kind: 'found', place: 'herb:3:0' }),
+        entry({ kind: 'told', place: 'bush:-1:-4', from: { look, name: 'Berta' } }),
         entry({ kind: 'seen', look }),
         entry({ kind: 'noise', place: 'village:0:0:well' }),
         entry({ kind: 'named', look, name: 'Gerda' }),
@@ -252,13 +268,18 @@ test('detail view: memories as text', () => {
   );
   assert.deepEqual(
     m.places.map((p) => p.name),
-    ['Zuhause', 'Feld im Osten'],
+    ['Zuhause', 'Feld im Osten', 'Beeren im Norden'],
   );
+  assert.equal(m.places[2].text, 'von Berta gehört · vor 3 min');
   assert.deepEqual(m.short, [
     'Mit Gerda in Testdorf geredet',
     'Gerda kennengelernt',
     'Lärm am Brunnen',
     'Jemand Unbekanntes auf dem Feld gesehen',
+    'Von Berta gehört: Beeren im Norden',
+    'Kräuter im Osten entdeckt',
+    'Auf dem Feld nichts gefunden',
+    'Bei den Kräutern gegessen',
     'Auf dem Feld gearbeitet',
   ]);
   assert.deepEqual([0, 239, 240, 14399, 14400].map(agoText), [
@@ -269,3 +290,18 @@ test('detail view: memories as text', () => {
     'vor 1 h',
   ]);
 });
+
+const RESIDENTS = [
+  'Erna 10/5/6',
+  'Karl 8/7/3',
+  'Gerda 8/6/4',
+  'Edgar 11/6/6',
+  'Lotte 14/6/5',
+  'Jakob 12/7/3',
+  'Agnes 10/7/6',
+  'Clara 14/8/4',
+  'Selma 9/8/6',
+  'Tilda 12/7/5',
+  'Walter 11/9/3',
+  'Wilma 13/9/5',
+];

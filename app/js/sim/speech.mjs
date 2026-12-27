@@ -73,7 +73,8 @@ export const ACTS = {
     v('Ich hab so einen Durst, ich muss zum Brunnen.', { need: 'thirst' }),
     v('Meine Kehle ist ganz trocken.', { need: 'thirst' }),
     v('Mir knurrt der Magen.', { need: 'hunger' }),
-    v('Ich könnte ein ganzes Brot essen.', { need: 'hunger' }),
+    v('Ich könnte einen ganzen Kürbis essen.', { need: 'hunger' }),
+    v('Ich habe Hunger. Weißt du, wo es was gibt?', { need: 'hunger' }),
     v('Ich bin hundemüde.', { need: 'fatigue' }),
     v('Mir fallen gleich die Augen zu.', { need: 'fatigue' }),
     v('{need} plagt mich gerade.'),
@@ -81,7 +82,17 @@ export const ACTS = {
     v('Ehrlich gesagt: {need}, und nicht zu knapp.'),
     v('{need}, sag ich dir. {need}!'),
   ],
+  tell_food: [
+    v('Geh nach {direction}, da gibt es was zu essen.'),
+    v('Im {direction} findest du was zu essen.'),
+    v('Schau mal im {direction}, da wächst was.'),
+    v('Nach {direction} musst du, da wirst du satt.'),
+    v('Im {direction} gibt’s was. Und jetzt lass mich.', { mood: 'bad' }),
+  ],
   comment_need: [
+    v('Da kann ich dir nicht helfen.', { need: 'hunger' }),
+    v('Ich weiß auch nicht, wo es was gibt.', { need: 'hunger' }),
+    v('Wenn ich das wüsste, wäre ich schon dort.', { need: 'hunger' }),
     v('Dann lass dich nicht aufhalten.'),
     v('Na, dann aber los!'),
     v('Verstehe ich gut.'),
@@ -141,7 +152,7 @@ function fits({ t, when = {} }, person, vars) {
 
 // Speech act → { text, called }; called = name used for the target, or null.
 // vars: name, target (null = unknown), intro (say the own name), called (wrong name to correct),
-// need, needKey, activity, place, village, mood
+// need, needKey (null = no variant for a need), activity, place, direction, village, mood
 export function say(act, vars, rng, person) {
   const list = ACTS[act];
   if (!list) throw new Error(`Unbekannter Sprechakt: ${act}`);

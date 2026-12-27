@@ -5,6 +5,7 @@ import { initialState, step } from '../app/js/sim/brain.mjs';
 import { initialMemory, recognise } from '../app/js/sim/memory.mjs';
 import { speechTicks } from '../app/js/sim/speech.mjs';
 import { deliver } from '../app/js/sim/events.mjs';
+import { Food } from '../app/js/sim/food.mjs';
 import { Simulation, liveArea } from '../app/js/sim/simulation.mjs';
 import { createSave, parseSave, serializeSave } from '../app/js/core/savegame.mjs';
 import { Rng } from '../app/js/core/rng.mjs';
@@ -39,7 +40,9 @@ const entry = (look, name, o = {}) => ({
 
 // Two NPCs side by side: Alma wants to talk, Bruno rests for a long time.
 // known: persons in the long-term memory of Alma and Bruno (default: they know each other)
-function duo({ noisyBruno = false, known, seed = 0 } = {}) {
+// plants: object per tile 'x,y'
+function duo({ noisyBruno = false, known, seed = 0, plants = {} } = {}) {
+  const food = new Food({ tile: (x, y) => ({ object: plants[`${x},${y}`] ?? null }) });
   const people = [person('npc:0:0:0', 'Alma', { sociability: 100 }), person('npc:0:0:1', 'Bruno')];
   const rngs = people.map((p, i) => new Rng(100 + i + 10 * seed));
   const states = people.map((p, i) => initialState(p, { x: i, y: 0 }, rngs[i]));
@@ -82,10 +85,11 @@ function duo({ noisyBruno = false, known, seed = 0 } = {}) {
           tick,
           rng: rngs[i],
           isFree: () => true,
+          isClear: () => true,
           canEnter: () => true,
           village,
           home: { door: { x: 0, y: -1 } },
-          fields: [],
+          food,
           emit: (ev) => events.push({ ...ev, seq: events.length, tick }),
           peer: (id) => (frozen.has(index(id)) ? null : info(index(id))),
           nearby: () => [0, 1].filter((j) => !frozen.has(j)).map(info),
@@ -102,7 +106,7 @@ function duo({ noisyBruno = false, known, seed = 0 } = {}) {
     }
   };
   const text = (i) => states[i].log.map((l) => l.text).join('\n');
-  return { states, run, text, frozen, spoken };
+  return { states, run, text, frozen, spoken, food };
 }
 
 test('two NPCs hold a conversation until the farewell (log of both)', () => {
@@ -287,4 +291,62 @@ test('mutual greeting of strangers: both learn the name, the conversation goes o
   assert.equal(nameIn(d, 0, LOOKS[1]), 'Bruno');
   assert.equal(nameIn(d, 1, LOOKS[0]), 'Alma');
   assert.ok(acts(d).filter((a) => a.endsWith('farewell')).length >= 2);
+});
+
+// Alma is hungry and knows nothing; Bruno remembers `places`
+function hungryDuo({ places = [], seed = 0, plants = { '-20,0': 'bush_red' } } = {}) {
+  const d = duo({ seed, plants });
+  d.states[0].needs = { thirst: 0, hunger: 8000, fatigue: 0, social: 0, quiet: 0 };
+  d.states[1].memory.places = places.map((place) => ({
+    place,
+    seen: 0,
+    strength: 5000,
+    from: 'self',
+  }));
+  return d;
+}
+
+test('whoever searches food asks; the answer names a place, the asker remembers it and goes', () => {
+  for (let seed = 0; seed < 6; seed++) {
+    const d = hungryDuo({ places: ['bush:-3:0'], seed });
+    d.run(1);
+    while (!d.spoken.some((e) => e.act === 'farewell') && d.spoken.length < 20) d.run(1);
+    if (d.spoken[0].speaker !== 'npc:0:0:0') continue;
+    assert.match(d.text(0), /Weiß nicht, wo es Essen gibt, suche\.\nFrage Bruno nach Essen\./);
+    assert.deepEqual(acts(d).slice(0, 5), [
+      'A:greet',
+      'B:greet_back',
+      'A:tell_need',
+      'B:tell_food',
+      'A:farewell',
+    ]);
+    const answer = d.spoken[3];
+    assert.equal(answer.place, 'bush:-3:0');
+    assert.match(answer.text, /Westen/); // seen from the speaker
+    const [told] = d.states[0].memory.short.filter((e) => e.kind === 'told');
+    assert.equal(told.place, 'bush:-3:0');
+    assert.deepEqual(told.from, { look: LOOKS[1], name: 'Bruno' });
+    for (let k = 0; k < 300 && !/Esse Beeren/.test(d.text(0)); k++) d.run(1);
+    assert.match(d.text(0), /Esse Beeren\. Hunger 5\d %\./);
+    return;
+  }
+  assert.fail('Alma never searched');
+});
+
+test('a food place that disappeared between save and load is not told', () => {
+  const d = hungryDuo({ places: ['bush:-3:0'] });
+  while (d.states[1].goal?.respond !== 'tell_food') d.run(1);
+  d.food.area = () => null;
+  d.run(60);
+  assert.ok(d.spoken.some((e) => e.act === 'comment_need'));
+  assert.ok(!d.spoken.some((e) => e.act === 'tell_food'));
+});
+
+test('nobody knows food: no help, nothing is invented, not asked again at once', () => {
+  const d = hungryDuo({ plants: {} });
+  d.run(150);
+  assert.ok(d.spoken.some((e) => e.act === 'comment_need'));
+  assert.ok(!d.spoken.some((e) => e.act === 'tell_food'));
+  assert.ok(!d.states[0].memory.short.some((e) => e.kind === 'told'));
+  assert.equal(d.text(0).match(/Frage Bruno nach Essen/g).length, 1);
 });

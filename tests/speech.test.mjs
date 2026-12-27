@@ -12,6 +12,7 @@ const VARS = {
   place: 'am Brunnen',
   village: 'Eichental',
   called: 'Agnes',
+  direction: 'Norden',
   mood: 'good',
 };
 const person = { personality: { sociability: 50, curiosity: 50, patience: 50, courage: 50 } };

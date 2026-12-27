@@ -34,4 +34,4 @@ test('World: tile access across chunk borders and cache limit', () => {
   assert.ok(p && w.tile(p.x, p.y).ground !== 'water');
 });
 
-const REF = 'c799765ab101f0e2891aa57f09478dbb2454db8fd2f5520abd2719b08e522fdb';
+const REF = '2d7c44a8ec76841aa13de1a3c1b5c737799c84de1d0e7d536a8aa6ef0d59b413';

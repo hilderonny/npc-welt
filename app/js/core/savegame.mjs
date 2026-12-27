@@ -1,7 +1,7 @@
 // Save: export/import as *.npcwelt.json. Contains everything needed to continue at exactly the
 // same point on another device (seed, simulation tick, random states, camera, NPCs).
 export const FORMAT = 'npc-welt-save';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 // Migrations: MIGRATIONS[n] lifts a save from version n to n + 1
 export const MIGRATIONS = {
@@ -34,7 +34,28 @@ export const MIGRATIONS = {
         }))
       : data.npcs,
   }),
+  // v5 (M13): food in the world; field work is gone, eating works differently
+  4: (data) => ({
+    ...data,
+    food: [],
+    npcs: Array.isArray(data.npcs)
+      ? data.npcs.map((n) => ({
+          ...n,
+          weights: withoutWork(n?.weights),
+          goal: ['work', 'eat'].includes(n?.goal?.action) ? null : n?.goal,
+          heard: Array.isArray(n?.heard) ? n.heard.map((h) => ({ ...h, place: null })) : [],
+          asked: -200,
+          skip: [],
+        }))
+      : data.npcs,
+  }),
 };
+
+function withoutWork(weights) {
+  const next = { search: 1000, ...weights };
+  delete next.work;
+  return next;
+}
 
 export function createSave({
   seed,
@@ -42,8 +63,10 @@ export function createSave({
   camera = { x: 0, y: 0, level: 0 },
   rng = {},
   npcs = [],
+  food = [],
 }) {
-  return { format: FORMAT, version: SAVE_VERSION, seed: seed >>> 0, tick, camera, rng, npcs };
+  const head = { format: FORMAT, version: SAVE_VERSION, seed: seed >>> 0 };
+  return { ...head, tick, camera, rng, npcs, food };
 }
 
 // exportedAt: ISO time from the caller (no clock in here), information only
@@ -63,8 +86,14 @@ const isName = (v) => v === null || typeof v === 'string';
 const isLook = (v) =>
   isObject(v) &&
   Object.values(v).every((c) => Array.isArray(c) && c.length === 2 && c.every(isInt));
+// Own experience or { look, name } of whoever told it
+const isFrom = (v) => v === 'self' || (isObject(v) && isLook(v.look) && isName(v.name));
 const isKnown = (e) =>
-  isObject(e) && typeof e.place === 'string' && isInt(e.seen) && isInt(e.strength);
+  isObject(e) &&
+  typeof e.place === 'string' &&
+  isInt(e.seen) &&
+  isInt(e.strength) &&
+  isFrom(e.from);
 
 function validMemory(m) {
   if (m === null) return true;
@@ -76,7 +105,8 @@ function validMemory(m) {
         [e.t, e.w, e.n].every(isInt) &&
         [e.kind, e.place].every((v) => typeof v === 'string') &&
         (e.look === null || isLook(e.look)) &&
-        isName(e.name),
+        isName(e.name) &&
+        (e.kind === 'told' ? isFrom(e.from) && e.from !== 'self' : true),
     ) &&
     m.persons.every(
       (p) => isKnown(p) && isLook(p.look) && isName(p.name) && typeof p.household === 'boolean',
@@ -84,6 +114,9 @@ function validMemory(m) {
     m.places.every(isKnown)
   );
 }
+
+const isSkip = (v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && isInt(v[1]);
+const isHarvested = (v) => Array.isArray(v) && v.length === 3 && v.every(isInt) && v[2] > 0;
 
 function checkNpc(n, i) {
   const where = `NPC ${i + 1}`;
@@ -99,6 +132,7 @@ function checkNpc(n, i) {
     fail(`${where}: Daten`);
   if (n.goal !== null && (typeof n.goal !== 'object' || !Array.isArray(n.goal.path)))
     fail(`${where}: Ziel`);
+  if (!isInt(n.asked) || !Array.isArray(n.skip) || !n.skip.every(isSkip)) fail(`${where}: Essen`);
   if (!validMemory(n.memory)) fail(`${where}: Gedächtnis`);
 }
 
@@ -138,6 +172,7 @@ export function parseSave(text) {
     fail('Kamera fehlt');
   }
   if (typeof data.rng !== 'object' || !Array.isArray(data.npcs)) fail('Simulationsdaten fehlen');
+  if (!Array.isArray(data.food) || !data.food.every(isHarvested)) fail('Pflanzen');
   data.npcs.forEach(repairNpc);
   data.npcs.forEach(checkNpc);
   delete data.exportedAt;

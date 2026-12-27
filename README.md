@@ -10,7 +10,7 @@ Kostenlos, ohne Anmeldung und ohne Installation. Am schönsten am PC im Querform
 
 ## Was passiert hier?
 
-In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: Sie bekommen Durst, werden müde, gehen aufs Feld, treffen sich am Brunnen und plaudern. Jeder hat seinen eigenen Charakter und entscheidet selbst, was als Nächstes dran ist. Sie können jedem dabei in den Kopf schauen.
+In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: Sie bekommen Hunger, suchen nach Beeren und Feldern, fragen einander nach Essen, treffen sich am Brunnen und plaudern. Jeder hat seinen eigenen Charakter und entscheidet selbst, was als Nächstes dran ist. Sie können jedem dabei in den Kopf schauen.
 
 | Dorfleben beobachten | Gedanken lesen |
 |:---:|:---:|

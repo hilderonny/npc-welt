@@ -66,3 +66,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0042](0042-global-level-as-tile-map.md) | Global level is a map of tiles | accepted |
 | [0043](0043-cached-ground-two-canvases.md) | Cached pictures with still objects, two canvases | assumption |
 | [0044](0044-figure-colours.md) | Colours and steps of the figures beyond the plan | assumption |
+| [0045](0045-food-details.md) | Details of food beyond the plan | assumption |

@@ -2,10 +2,11 @@
 // (with a minimum duration), the goal is carried out (walk there, act). Integers only.
 // Speaking (M4): heard speech arrives as state.heard from events.mjs, spoken goes out via ctx.emit.
 // Memory (M5a): state.memory, see memory.mjs. Others are known only by what is remembered.
+// Food (M13): NPCs eat ripe plants at places they remember; without one they search and ask.
 import { findPath } from './path.mjs';
 import { isqrt, obstacles } from './events.mjs';
-import { consolidate, recognise, remember } from './memory.mjs';
-import { placePhrase } from './places.mjs';
+import { consolidate, foodStrengths, recognise, remember } from './memory.mjs';
+import { foodName, placePhrase, placeTitle, towards } from './places.mjs';
 import { say, someone, toSomeone, upper, speechTicks } from './speech.mjs';
 
 export const NEED_MAX = 10000;
@@ -25,16 +26,22 @@ const ANSWER_WAIT = 20; // how long the answering NPC waits for the next sentenc
 const SAY_GAP = 6; // minimum ticks between two own speech acts
 const HUSH_GAP = 20; // minimum ticks between two calls for quiet
 const LOOK_TICKS = 20; // an NPC looks around this often
-const SIGHT = 8; // how far it recognises others (tiles)
+const SIGHT = 8; // how far it recognises others and food (tiles)
 const NOISE_MEMORABLE = 5000; // need for quiet from which noise is remembered
-const MEMORABLE = new Set(['drink', 'eat', 'work']);
+const EAT_TICKS = 20; // per plant
+const FULL = 300; // hunger at which a meal ends
+const SKIP_TICKS = 600; // an empty or unreachable food place is not chosen for this long
+const HUNGRY = 5000; // from here on hunger is the first topic of whoever knows no food
+const ASK_RANGE = 6; // whoever searches food asks somebody this near …
+const ASK_GAP = 200; // … at most this often
+const INTERRUPTIBLE = new Set(['wander', 'rest', 'search']);
 const CONVERSATION = new Set(['talk', 'reply']);
 
 export const ACTIONS = {
   drink: { label: 'Trinken', place: 'well' },
-  eat: { label: 'Essen', place: 'home' },
+  eat: { label: 'Essen', place: 'food' },
+  search: { label: 'Essen suchen', place: 'around' },
   sleep: { label: 'Schlafen', place: 'home' },
-  work: { label: 'Feldarbeit', place: 'field' },
   wander: { label: 'Umhergehen', place: 'village' },
   rest: { label: 'Ausruhen', place: 'here' },
   // M4: speaking
@@ -56,8 +63,9 @@ const RESPONSE = {
 const TOPIC = {
   ask_activity: 'activity',
   answer_activity: 'activity',
-  tell_need: 'need',
+  tell_need: 'need', // about hunger: 'hunger'
   comment_need: 'need',
+  tell_food: 'hunger',
   smalltalk: 'place',
   smalltalk_reply: 'place',
 };
@@ -66,7 +74,7 @@ const DOING = {
   drink: 'auf dem Weg zum Brunnen',
   eat: 'beim Essen',
   sleep: 'eigentlich am Schlafen',
-  work: 'bei der Feldarbeit',
+  search: 'auf der Suche nach etwas zu essen',
   wander: 'unterwegs im Dorf',
   rest: 'am Ausruhen',
   talk: 'am Plaudern',
@@ -94,6 +102,8 @@ export function initialState(person, start, rng) {
     heard: [], // heard in the last tick, processed in the next one
     said: -100, // tick of the last own speech act
     hushed: -100, // tick of the last call for quiet
+    asked: -ASK_GAP, // tick of the last question for food
+    skip: [], // food places not worth going to: [place, until tick]
     memory: null, // set by the simulation, which knows the household
     goal: null,
     wait: 0,
@@ -117,11 +127,12 @@ export function score(person, state, ctx) {
   const p = person.personality;
   const sq = (v) => Math.trunc((v * v) / NEED_MAX);
   const talkiness = ctx.talkiness ?? 100;
+  const food = nearestFood(state, ctx) !== null;
   const raw = {
     drink: Math.trunc((thirst * thirst) / NEED_MAX),
-    eat: Math.trunc((hunger * hunger) / NEED_MAX),
+    eat: food ? sq(hunger) : 0,
+    search: food ? 0 : sq(hunger),
     sleep: fatigue > 2500 ? Math.trunc((fatigue * fatigue) / NEED_MAX) : 0,
-    work: person.skills.farming && ctx.fields.length ? 1500 + p.patience * 20 : 0,
     wander: 600 + p.curiosity * 15,
     rest: 900,
     talk: talkCandidates(person, state, ctx).length
@@ -162,9 +173,17 @@ function targetFor(action, person, state, ctx) {
     }
     case 'home':
       return { x: ctx.home.door.x, y: ctx.home.door.y + 1 };
-    case 'field': {
-      const f = ctx.fields[rng.int(ctx.fields.length)];
-      return { x: f.x + rng.int(f.w), y: f.y + rng.int(f.h) };
+    case 'food':
+      return nearestFood(state, ctx);
+    case 'around': {
+      for (let k = 0; k < 20; k++) {
+        const dx = rng.int(57) - 28;
+        const dy = rng.int(57) - 28;
+        const d2 = dx * dx + dy * dy;
+        const [x, y] = [ctx.village.x + dx, ctx.village.y + dy];
+        if (d2 >= 100 && d2 <= 784 && ctx.canEnter(x, y) && ctx.isFree(x, y)) return { x, y };
+      }
+      return { x: state.x, y: state.y };
     }
     case 'village': {
       for (let k = 0; k < 10; k++) {
@@ -199,10 +218,10 @@ function awayFromNoise(state, ctx) {
 }
 
 // Possible partners: live, awake, not in a conversation, same place (outside or same house)
-function talkCandidates(person, state, ctx) {
+function talkCandidates(person, state, ctx, range = TALK_RANGE) {
   if (!ctx.nearby) return [];
   return ctx
-    .nearby(state.x, state.y, TALK_RANGE)
+    .nearby(state.x, state.y, range)
     .filter(
       (o) =>
         o.id !== person.id &&
@@ -233,6 +252,145 @@ function lookAround(person, state, ctx) {
       continue;
     rememberPerson(state, ctx, 'seen', o.id);
   }
+  if (!state.inside) noticeFood(person, state, ctx);
+}
+
+// ---------- food ----------
+
+// Ripe plants in sight, nearest first. Bushes are low: one can look over them
+const ripeInSight = (state, ctx) =>
+  ctx.food
+    .ripeNear(state.x, state.y, SIGHT)
+    .filter((p) => !obstacles(ctx.isClear, state.x, state.y, p.x, p.y));
+
+function noticeFood(person, state, ctx) {
+  const known = foodStrengths(state.memory);
+  const places = new Set(ripeInSight(state, ctx).map((p) => ctx.food.placeOf(p)));
+  const titles = new Set(); // two places can have the same name
+  for (const place of places) {
+    remember(state.memory, { t: ctx.tick, kind: 'found', place });
+    if (!known.has(place)) titles.add(placeTitle(place, person, ctx.village));
+  }
+  for (const title of titles) log(state, ctx.tick, `Entdecke ${title}.`);
+}
+
+const skips = (state, place, tick) => state.skip.some(([p, until]) => p === place && until > tick);
+
+function skipPlace(state, ctx, place) {
+  state.skip = state.skip.filter(([p, until]) => p !== place && until > ctx.tick);
+  state.skip.push([place, ctx.tick + SKIP_TICKS]);
+}
+
+// Nearest food place the NPC knows and can go to: { x, y, place } or null. x/y = plant next to it
+function nearestFood(state, ctx) {
+  let best = null;
+  let bestD = Infinity;
+  for (const place of foodStrengths(state.memory).keys()) {
+    if (skips(state, place, ctx.tick)) continue;
+    for (const p of ctx.food.plantsOf(place)) {
+      const d = dist2(p, state);
+      if (d < bestD && ctx.canEnter(p.x, p.y)) [best, bestD] = [{ x: p.x, y: p.y, place }, d];
+    }
+  }
+  return best;
+}
+
+// The food place an NPC tells others about: the one it remembers best
+function bestFood(state, ctx) {
+  let best = null;
+  let bestS = 0;
+  for (const [place, strength] of foodStrengths(state.memory))
+    if (strength > bestS && !skips(state, place, ctx.tick) && ctx.food.area(place))
+      [best, bestS] = [place, strength];
+  return best;
+}
+
+// Only over tiles of the live area: at its border an NPC would stand and wait
+const pathInside = (state, ctx, x, y) =>
+  findPath((a, b) => ctx.canEnter(a, b) && ctx.isFree(a, b), state.x, state.y, x, y);
+
+// Path to a plant: onto it, or beside it if it blocks (bush); null = unreachable
+function pathToPlant(state, ctx, { x, y }) {
+  const spots = ctx.isFree(x, y)
+    ? [[x, y]]
+    : [
+        [x + 1, y],
+        [x - 1, y],
+        [x, y + 1],
+        [x, y - 1],
+      ];
+  const d = ([a, b]) => dist2({ x: a, y: b }, state);
+  for (const [a, b] of spots.sort((p, q) => d(p) - d(q))) {
+    const path = pathInside(state, ctx, a, b);
+    if (path) return path;
+  }
+  return null;
+}
+
+// Go to the nearest ripe plant in sight; false = there is none
+function nextPlant(state, ctx) {
+  const g = state.goal;
+  const reachable = ripeInSight(state, ctx).filter((p) => ctx.canEnter(p.x, p.y));
+  for (const p of reachable.slice(0, 4)) {
+    const path = pathToPlant(state, ctx, p);
+    if (!path) continue;
+    g.plant = [p.x, p.y];
+    g.path = path;
+    g.phase = 'walk';
+    [g.tx, g.ty] = path.at(-1) ?? [state.x, state.y];
+    return true;
+  }
+  return false;
+}
+
+// Arrived at a food place or at a plant
+function arriveAtFood(state, ctx) {
+  const g = state.goal;
+  if (g.plant && ctx.food.at(...g.plant)?.ripe) {
+    g.phase = 'act';
+    g.until = ctx.tick + EAT_TICKS;
+    return;
+  }
+  if (nextPlant(state, ctx)) return;
+  endMeal(state, ctx);
+}
+
+function eatPlant(state, ctx) {
+  const g = state.goal;
+  const n = state.needs;
+  const plant = ctx.food.at(...g.plant);
+  const nourishes = ctx.food.harvest(...g.plant);
+  if (nourishes) {
+    n.hunger = clamp(n.hunger - nourishes);
+    g.eaten++;
+    const place = ctx.food.placeOf(plant);
+    remember(state.memory, { t: ctx.tick, kind: 'did', place, action: 'eat' });
+    log(state, ctx.tick, `Esse ${foodName(place)}. Hunger ${pct(n.hunger)}.`);
+  }
+  if (n.hunger <= FULL || !nextPlant(state, ctx)) endMeal(state, ctx);
+}
+
+function endMeal(state, ctx) {
+  const g = state.goal;
+  if (state.needs.hunger <= FULL) log(state, ctx.tick, 'Bin satt.');
+  else {
+    log(state, ctx.tick, 'Hier ist alles abgeerntet.');
+    if (!g.eaten) remember(state.memory, { t: ctx.tick, kind: 'empty', place: g.place });
+    skipPlace(state, ctx, g.place);
+  }
+  state.goal = null;
+}
+
+// Searching: stop when a food place is known, ask whoever is near. true = the goal has changed
+function searchStep(person, state, ctx) {
+  if (nearestFood(state, ctx)) {
+    state.goal = null;
+    return true;
+  }
+  if (ctx.tick - state.asked < ASK_GAP) return false;
+  if (!talkCandidates(person, state, ctx, ASK_RANGE).length) return false;
+  startTalk(person, state, ctx, true);
+  return true;
 }
 
 // Fields of the goal that every conversation has (talk and reply)
@@ -253,9 +411,10 @@ const conversation = (partner, partnerName) => ({
   retries: 0,
 });
 
-// Goal "talk": choose a partner weighted by proximity, walk to a neighbouring tile
-function startTalk(person, state, ctx) {
-  const list = talkCandidates(person, state, ctx);
+// Goal "talk": choose a partner weighted by proximity, walk to a neighbouring tile.
+// ask = only to ask for food
+function startTalk(person, state, ctx, ask = false) {
+  const list = talkCandidates(person, state, ctx, ask ? ASK_RANGE : TALK_RANGE);
   const weights = list.map((o) => Math.max(1, TALK_RANGE * TALK_RANGE + 1 - dist2(o, state)));
   let r = ctx.rng.int(weights.reduce((a, b) => a + b, 0));
   let i = 0;
@@ -272,9 +431,11 @@ function startTalk(person, state, ctx) {
     phase: 'walk',
     started: ctx.tick,
     until: 0,
-    rounds: 1 + ctx.rng.int(person.personality.sociability >= 50 ? 3 : 2),
+    rounds: ask ? 1 : 1 + ctx.rng.int(person.personality.sociability >= 50 ? 3 : 2),
     waitUntil: 0,
+    ask,
   };
+  if (ask) state.asked = ctx.tick;
   state.goal = g;
   if (!approach(state, ctx, partner)) {
     log(state, ctx.tick, `Finde keinen Weg zu ${toSomeone(g.partnerName)}.`);
@@ -282,7 +443,13 @@ function startTalk(person, state, ctx) {
     state.wait = 8;
     return;
   }
-  log(state, ctx.tick, `Möchte mit ${toSomeone(g.partnerName)} reden.`);
+  log(
+    state,
+    ctx.tick,
+    ask
+      ? `Frage ${someone(g.partnerName)} nach Essen.`
+      : `Möchte mit ${toSomeone(g.partnerName)} reden.`,
+  );
 }
 
 // Path to a free tile next to the partner; false = unreachable
@@ -328,8 +495,14 @@ function startGoal(person, state, ctx) {
     return;
   }
   const target = targetFor(action, person, state, ctx);
-  const path = findPath(ctx.isFree, state.x, state.y, target.x, target.y);
+  const path =
+    action === 'eat'
+      ? pathToPlant(state, ctx, target)
+      : action === 'search'
+        ? pathInside(state, ctx, target.x, target.y)
+        : findPath(ctx.isFree, state.x, state.y, target.x, target.y);
   if (!path) {
+    if (action === 'eat') skipPlace(state, ctx, target.place);
     log(state, ctx.tick, `Finde keinen Weg (${ACTIONS[action].label}), warte kurz.`);
     state.wait = 8;
     return;
@@ -338,6 +511,7 @@ function startGoal(person, state, ctx) {
     state.inside = false;
     log(state, ctx.tick, 'Gehe aus dem Haus.');
   }
+  if (action === 'search') log(state, ctx.tick, 'Weiß nicht, wo es Essen gibt, suche.');
   state.goal = {
     action,
     tx: target.x,
@@ -347,29 +521,29 @@ function startGoal(person, state, ctx) {
     phase: 'walk',
     started: ctx.tick,
     until: 0,
+    ...(action === 'eat' && { place: target.place, plant: null, eaten: 0 }),
   };
 }
 
 // Duration and effect per action once the NPC has arrived
 function arrive(person, state, ctx) {
   const g = state.goal;
+  if (g.action === 'eat') {
+    arriveAtFood(state, ctx);
+    return;
+  }
   g.phase = 'act';
   const { rng } = ctx;
   switch (g.action) {
     case 'drink':
       log(state, ctx.tick, `Am Brunnen. Durst ${pct(state.needs.thirst)}.`);
       break;
-    case 'eat':
-      state.inside = true;
-      log(state, ctx.tick, `Zu Hause, esse. Hunger ${pct(state.needs.hunger)}.`);
-      break;
     case 'sleep':
       state.inside = true;
       log(state, ctx.tick, `Zu Hause, lege mich schlafen. Müdigkeit ${pct(state.needs.fatigue)}.`);
       break;
-    case 'work':
-      g.until = ctx.tick + 80 + rng.int(81);
-      log(state, ctx.tick, 'Auf dem Feld, beginne zu arbeiten.');
+    case 'search':
+      g.until = ctx.tick + 5; // look around before going on
       break;
     case 'wander':
       g.until = ctx.tick + 10 + rng.int(21);
@@ -397,9 +571,6 @@ function act(person, state, ctx) {
     case 'drink':
       n.thirst = clamp(n.thirst - 400);
       return n.thirst <= 200;
-    case 'eat':
-      n.hunger = clamp(n.hunger - 150);
-      return n.hunger <= 300;
     case 'sleep':
       n.fatigue = clamp(n.fatigue - 40);
       return n.fatigue <= 100;
@@ -414,13 +585,12 @@ function finish(state, ctx) {
   const n = state.needs;
   const texts = {
     drink: `Getrunken, Durst ${pct(n.thirst)}.`,
-    eat: `Satt, Hunger ${pct(n.hunger)}.`,
     sleep: `Ausgeschlafen, Müdigkeit ${pct(n.fatigue)}.`,
-    work: 'Feldarbeit beendet.',
     leave: `Hier ist es ruhiger (Lärm ${pct(state.noise)}).`,
   };
   if (texts[g.action]) log(state, ctx.tick, texts[g.action]);
-  if (MEMORABLE.has(g.action))
+  // Sleeping keeps the memory of the own home alive
+  if (g.action === 'drink' || g.action === 'sleep')
     remember(memory, { t: ctx.tick, kind: 'did', place: ctx.placeOf(state), action: g.action });
   if (g.action === 'sleep') {
     const { strengthened, forgotten } = consolidate(memory);
@@ -454,9 +624,22 @@ const isIntro = (act, g) =>
   act === 'correct_name' ||
   ((act === 'greet' || act === 'greet_back') && (!g.partnerName || g.met));
 
+// Which need does the sentence speak of? Hunger when asking for food; a comment is about the partner
+function needOf(state, act) {
+  const g = state.goal;
+  if (act === 'comment_need') return g.about ?? null;
+  return act === 'tell_need' && g.hungry ? 'hunger' : topNeed(state);
+}
+
+// Direction in which the food place of the answer lies, seen from the speaker
+function directionTold(state, ctx) {
+  const area = state.goal?.tell && ctx.food.area(state.goal.tell);
+  return area ? towards(area, state) : null;
+}
+
 // Emit a speech act as an event into the world (delivered at the end of the tick); returns the text
 function speak(person, state, ctx, act, target, volume) {
-  const need = topNeed(state);
+  const need = needOf(state, act);
   const g = state.goal;
   const intro = Boolean(target) && isIntro(act, g);
   const vars = {
@@ -468,6 +651,7 @@ function speak(person, state, ctx, act, target, volume) {
     needKey: need,
     activity: DOING[g?.prev] || 'einfach so unterwegs',
     place: placeText(person, state, ctx),
+    direction: directionTold(state, ctx),
     village: ctx.village.name,
     mood: mood(state),
   };
@@ -484,7 +668,8 @@ function speak(person, state, ctx, act, target, volume) {
     home: state.inside ? person.home : null,
     volume,
     text,
-    topic: TOPIC[act] || null,
+    topic: act === 'tell_need' && need === 'hunger' ? 'hunger' : TOPIC[act] || null,
+    place: act === 'tell_food' ? g.tell : null, // food place for the listener
     intro,
     called,
   });
@@ -508,6 +693,11 @@ function nextTopic(state, ctx) {
   const g = state.goal;
   if (g.turn >= g.rounds) return 'farewell';
   g.turn++;
+  if (!g.hungry && (g.ask || (state.needs.hunger >= HUNGRY && !nearestFood(state, ctx)))) {
+    g.hungry = true;
+    g.topics.push('tell_need');
+    return 'tell_need';
+  }
   const options = ['ask_activity', 'smalltalk'];
   if (state.needs[topNeed(state)] >= 5000) options.push('tell_need');
   const fresh = options.filter((a) => !g.topics.includes(a));
@@ -612,6 +802,13 @@ function learnName(state, ctx, h) {
   g.met = true;
 }
 
+// Somebody told me where food is
+function learnFood(person, state, ctx, h) {
+  const from = { look: ctx.lookOf(h.speaker), name: state.goal.partnerName };
+  remember(state.memory, { t: ctx.tick, kind: 'told', place: h.place, from });
+  log(state, ctx.tick, `Merke mir: ${placeTitle(h.place, person, ctx.village)}.`);
+}
+
 // Was I called by a wrong name? Then the goal keeps it for the correction
 function wrongName(person, g, h) {
   if (!h.called || h.called === person.name) return false;
@@ -668,10 +865,19 @@ function converse(person, state, ctx, h) {
   if (g.role === 'start') {
     if (!g.expect) return;
     g.expect = false;
+    if (h.act === 'tell_food' && h.place) {
+      learnFood(person, state, ctx, h);
+      g.turn = g.rounds; // that is all it wanted to know
+    }
     schedule(g, names ?? nextTopic(state, ctx), ctx, h);
     return;
   }
-  const answer = wrong ? 'correct_name' : RESPONSE[h.act];
+  let answer = wrong ? 'correct_name' : RESPONSE[h.act];
+  if (answer === 'comment_need') {
+    g.about = h.topic === 'hunger' ? 'hunger' : null;
+    g.tell = g.about && bestFood(state, ctx);
+    if (g.tell) answer = 'tell_food';
+  }
   if (answer) schedule(g, answer, ctx, h);
   g.waitUntil = h.tick + speechTicks(h.text) + ANSWER_WAIT;
 }
@@ -692,7 +898,8 @@ function conversationStep(person, state, ctx) {
   }
   if (g.respond) {
     if (ctx.tick < g.respondAt || ctx.tick - state.said < SAY_GAP) return;
-    const act = g.respond;
+    // A field can disappear between save and load (configuration)
+    const act = g.respond === 'tell_food' && !ctx.food.area(g.tell) ? 'comment_need' : g.respond;
     g.respond = null;
     const duration = speechTicks(speak(person, state, ctx, act, g.partner, g.volume));
     if (act !== 'ask_repeat') g.last = act;
@@ -764,22 +971,17 @@ function walk(state, ctx) {
   g.rest = WALK_TICKS - 1;
 }
 
-// One simulation tick for an NPC. ctx: tick, rng, isFree, canEnter, village, home, fields,
-// talkiness, emit(event), peer(id), nearby(x, y, r), lookOf(id), placeOf(state)
+// One simulation tick for an NPC. ctx: tick, rng, isFree, isClear (can be
+// looked over), canEnter, village, home, food (food.mjs), talkiness, emit(event), peer(id), nearby(x, y, r), lookOf(id), placeOf(state)
 export function step(person, state, ctx) {
   const n = state.needs;
   const g = state.goal;
   const asleep = g?.action === 'sleep' && g.phase === 'act';
-  const working = g?.action === 'work' && g.phase === 'act';
   const r = person.rates;
   const p = person.personality;
-  n.thirst = clamp(
-    n.thirst + (asleep ? r.thirst >> 1 : working ? r.thirst + (r.thirst >> 1) : r.thirst),
-  );
-  n.hunger = clamp(
-    n.hunger + (asleep ? r.hunger >> 1 : working ? r.hunger + (r.hunger >> 1) : r.hunger),
-  );
-  if (!asleep) n.fatigue = clamp(n.fatigue + (working ? r.fatigue * 2 : r.fatigue));
+  n.thirst = clamp(n.thirst + (asleep ? r.thirst >> 1 : r.thirst));
+  n.hunger = clamp(n.hunger + (asleep ? r.hunger >> 1 : r.hunger));
+  if (!asleep) n.fatigue = clamp(n.fatigue + r.fatigue);
   if (!asleep) n.social = clamp(n.social + 2 + Math.trunc(p.sociability / 20));
   // Need for quiet rises with noise above the tolerance, otherwise falls (faster inside a house)
   const tolerance = (20 + (p.patience >> 1)) * 100;
@@ -799,8 +1001,11 @@ export function step(person, state, ctx) {
   }
   // An urgent need interrupts minor goals (after the minimum duration)
   const cur = state.goal;
-  if (cur && (cur.action === 'work' || cur.action === 'wander' || cur.action === 'rest')) {
-    const urgent = [...BODY, 'quiet'].find((k) => n[k] >= URGENT);
+  if (cur && INTERRUPTIBLE.has(cur.action)) {
+    // Hunger is the reason for searching, not for stopping it
+    const urgent = [...BODY, 'quiet'].find(
+      (k) => n[k] >= URGENT && !(k === 'hunger' && cur.action === 'search'),
+    );
     if (urgent && ctx.tick - cur.started >= MIN_GOAL_TICKS) {
       log(
         state,
@@ -814,6 +1019,7 @@ export function step(person, state, ctx) {
     startGoal(person, state, ctx);
     return;
   }
+  if (state.goal.action === 'search' && searchStep(person, state, ctx)) return;
   const goal = state.goal;
   if (goal.action === 'talk' && goal.phase === 'walk') {
     talkWalkStep(person, state, ctx);
@@ -828,7 +1034,17 @@ export function step(person, state, ctx) {
       arrive(person, state, ctx);
       return;
     }
+    // The live area has moved away from the food
+    if (goal.action === 'eat' && !ctx.canEnter(...goal.path[0])) {
+      skipPlace(state, ctx, goal.place);
+      state.goal = null;
+      return;
+    }
     walk(state, ctx);
+    return;
+  }
+  if (goal.action === 'eat') {
+    if (ctx.tick >= goal.until) eatPlant(state, ctx);
     return;
   }
   if (act(person, state, ctx)) finish(state, ctx);

@@ -38,8 +38,22 @@ test('still and changing objects together are all objects', () => {
   assert.ok(still.every((i) => i.still) && !rest.some((i) => i.still));
   assert.ok(
     rest.some((i) => i.tile.startsWith('crop_')),
-    'crops change from M13 on',
+    'crops change',
   );
+});
+
+test('plants: every stage has its tile, a harvested herb is not there', () => {
+  const area = around(30);
+  const plants = (stage) =>
+    objectsIn(world, area, false, () => stage).filter((i) => /^(crop|bush|herb)_/.test(i.tile));
+  const tiles = (stage) => new Set(plants(stage).map((i) => i.tile.replace(/_[ab]_/, '_')));
+  assert.ok(['crop_ripe', 'bush_red', 'herb_white'].every((t) => tiles('ripe').has(t)));
+  assert.ok(tiles('sprout').has('crop_sprout') && tiles('bare').has('crop_bare'));
+  assert.ok(tiles('empty').has('bush_empty') && !tiles('empty').has('bush_red'));
+  assert.ok(![...tiles('gone')].some((t) => t.startsWith('herb_')));
+  // Ripe crops reach into the tile above, all stages stand on the same line
+  const foot = (stage) => plants(stage).find((i) => i.tile.startsWith('crop_')).foot;
+  assert.equal(foot('ripe'), foot('bare'));
 });
 
 test('house: one row above its footprint, dormer from width 5, look from its id', () => {

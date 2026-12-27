@@ -26,10 +26,15 @@ export const OBJECTS = [
   'crop_a',
   'crop_b',
   'sign',
+  // M13: wild food
+  'bush_red',
+  'bush_blue',
+  'herb_violet',
+  'herb_white',
 ];
 
 // Walkable objects (everything else blocks, water too)
-const WALKABLE_OBJECTS = new Set([null, 'crop_a', 'crop_b']);
+const WALKABLE_OBJECTS = new Set([null, 'crop_a', 'crop_b', 'herb_violet', 'herb_white']);
 
 export function isWalkable(tile) {
   return tile.ground !== 'water' && WALKABLE_OBJECTS.has(tile.object);
