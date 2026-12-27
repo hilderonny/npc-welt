@@ -65,3 +65,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0041](0041-own-tile-set-snes-style.md) | Own tile set in the style of 16-bit adventure games | accepted |
 | [0042](0042-global-level-as-tile-map.md) | Global level is a map of tiles | accepted |
 | [0043](0043-cached-ground-two-canvases.md) | Cached pictures with still objects, two canvases | assumption |
+| [0044](0044-figure-colours.md) | Colours and steps of the figures beyond the plan | assumption |

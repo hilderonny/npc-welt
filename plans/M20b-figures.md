@@ -58,8 +58,8 @@ The colours are read once from `kenney/characters.png` by a script and stored in
 `docs/architecture/graphics.md` (figures), `ui.md` (portrait, tapping); `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` and `npm run test:e2e` green
-- [ ] Figures and portraits match the mockups
-- [ ] An existing save loads; known persons keep their names and look
-- [ ] No Kenney file is left in `app/`
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` and `npm run test:e2e` green
+- [x] Figures and portraits match the mockups
+- [x] An existing save loads; known persons keep their names and look
+- [x] No Kenney file is left in `app/`
+- [x] Docs and `docs/status.md` updated in the same commit

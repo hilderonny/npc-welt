@@ -49,6 +49,12 @@ test('tapping an NPC: camera follows, tapping beside it releases it', async () =
     const name = (await follow.textContent()).replace('Folgt:', '').trim();
     assert.equal((await page.locator('[data-test="detail-name"]').textContent()).trim(), name);
     assert.match(await detail.textContent(), /Durst.*%/s);
+    // The portrait shows a face, not only the background
+    const colors = await page.locator('[data-test="detail"] canvas.portrait').evaluate((c) => {
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      return new Set(new Uint32Array(data.buffer)).size;
+    });
+    assert.ok(colors > 5, `${colors} colours`);
     // Two tabs: state with thoughts below, memories; arrow keys switch, the lists have bullets instead of numbers
     const tab = (label) => page.getByRole('tab', { name: label });
     assert.equal(await tab('Zustand').getAttribute('aria-selected'), 'true');

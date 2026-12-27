@@ -15,6 +15,7 @@ import {
   zoom,
 } from './render/camera.mjs';
 import { describeNpc, describeResidents } from './sim/describe.mjs';
+import { directionOf, walkStep } from './render/figure.mjs';
 import { Renderer, loadImage } from './render/renderer.mjs';
 import { createSave, parseSave, serializeSave } from './core/savegame.mjs';
 import { loadCurrent, saveCurrent } from './core/storage.mjs';
@@ -72,7 +73,7 @@ const App = {
       <p v-if="error" class="message error" role="alert">{{ error }}</p>
       <section v-if="detail" ref="detail" class="detail" aria-label="Detailansicht" data-test="detail">
         <header class="detail-head">
-          <canvas ref="portrait" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+          <canvas ref="portrait" class="portrait" width="128" height="80" aria-hidden="true"></canvas>
           <div class="detail-title">
             <strong data-test="detail-name">{{ detail.name }}</strong>
             <span class="muted">{{ detail.village }} · {{ detail.id }}</span>
@@ -107,7 +108,7 @@ const App = {
             <h2>Personen ({{ detail.memory.persons.length }})</h2>
             <ul class="memory" data-test="persons">
               <li v-for="p in detail.memory.persons" :key="p.key">
-                <canvas v-portrait="p.look" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+                <canvas v-portrait="p.look" class="portrait" width="128" height="80" aria-hidden="true"></canvas>
                 <span>{{ p.name }}<span class="muted">{{ p.text }}</span></span>
                 <strength-dots :value="p.dots"></strength-dots>
               </li>
@@ -144,7 +145,7 @@ const App = {
           <ul class="memory residents" data-test="residents">
             <li v-for="p in sign.residents" :key="p.id">
               <button type="button" @click="focusNpc(p.id)">
-                <canvas v-portrait="p.look" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+                <canvas v-portrait="p.look" class="portrait" width="128" height="80" aria-hidden="true"></canvas>
                 <span>{{ p.name }}<span class="muted">{{ p.activity }}</span></span>
               </button>
             </li>
@@ -152,7 +153,7 @@ const App = {
         </div>
       </section>
       <section v-if="dialog" class="dialog" :class="{ raised: detail || sign }" role="status" aria-live="polite" aria-label="Dialog" data-test="dialog">
-        <canvas ref="dialogPortrait" class="portrait" width="64" height="40" aria-hidden="true"></canvas>
+        <canvas ref="dialogPortrait" class="portrait" width="128" height="80" aria-hidden="true"></canvas>
         <div class="dialog-body">
           <strong class="dialog-who">{{ dialog.who }}</strong>
           <span class="dialog-text" :class="{ loud: dialog.volume >= 3, soft: dialog.volume <= 1 }">{{ dialog.text }}</span>
@@ -194,16 +195,14 @@ const App = {
   },
   async mounted() {
     try {
-      const [config, villages, npcOverrides, tiles, tileset, tilesetImage, characterImage] =
-        await Promise.all([
-          loadJson('config/world.json'),
-          loadJson('config/villages.json'),
-          loadJson('config/npcs.json'),
-          loadJson('assets/tiles.json'),
-          loadJson('assets/tileset.json'),
-          loadImage('assets/tileset.png'),
-          loadImage('assets/kenney/characters.png'),
-        ]);
+      const [config, villages, npcOverrides, tiles, tileset, tilesetImage] = await Promise.all([
+        loadJson('config/world.json'),
+        loadJson('config/villages.json'),
+        loadJson('config/npcs.json'),
+        loadJson('assets/tiles.json'),
+        loadJson('assets/tileset.json'),
+        loadImage('assets/tileset.png'),
+      ]);
       this.config = config;
       this.villages = villages;
       this.npcOverrides = npcOverrides;
@@ -217,7 +216,7 @@ const App = {
         });
       this.start(
         saved || createSave({ seed: config.seed }),
-        { tileset, tilesetImage, characterImage, tiles },
+        { tileset, tilesetImage, tiles },
         !saved,
       );
       window.addEventListener('resize', () => this.resize());
@@ -235,6 +234,7 @@ const App = {
       this.detail = null;
       this.sign = null;
       this.dialog = null;
+      this.facing = new Map(); // id → viewing direction (display only, not saved)
       this.halted = false;
       this.error = '';
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
@@ -342,6 +342,9 @@ const App = {
           x: px,
           y: py,
           look: this.sim.lookOf(person.id),
+          direction: this.directionFor(person.id, state, t < 1 && m),
+          step: this.stillness.matches ? 0 : walkStep(t),
+          rise: 0.5, // the head reaches into the tile above (tapping)
           inside: state.inside,
           selected: person.id === this.follow,
           thinking: this.sim.isThinking(person.id),
@@ -349,6 +352,14 @@ const App = {
         });
       }
       return list;
+    },
+    // Where an NPC looks: along its way, in a conversation at the partner, otherwise as before
+    directionFor(id, state, move) {
+      const { partner, phase } = state.goal ?? {};
+      const other = partner && phase === 'act' && this.sim.states.get(partner);
+      if (move) this.facing.set(id, directionOf(state.x - move.fx, state.y - move.fy));
+      else if (other) this.facing.set(id, directionOf(other.x - state.x, other.y - state.y));
+      return this.facing.get(id) ?? 'down';
     },
     // Dialogue bar: sentence of a conversation that can be seen (dialog.mjs)
     updateDialog(figures) {

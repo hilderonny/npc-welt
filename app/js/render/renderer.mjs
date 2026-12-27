@@ -10,6 +10,7 @@ import { REGION_SIZE, VILLAGE_RADIUS } from '../world/village.mjs';
 import { LAYER_ORDER } from '../world/character.mjs';
 import { QUARTERS } from './autotile.mjs';
 import { pxPerTile, toScreen, visibleTiles } from './camera.mjs';
+import { DIRECTIONS, STEPS, figureOf, paintFigure } from './figure.mjs';
 import { groundLayers, tileView } from './ground.mjs';
 import { byFoot, houseStyle, objectsIn } from './scene.mjs';
 import { freeLabels, mapItems, mapLayers, villageItems } from './worldmap.mjs';
@@ -17,7 +18,10 @@ import { freeLabels, mapItems, mapLayers, villageItems } from './worldmap.mjs';
 const T = 16; // sprite pixels per tile
 const BLOCK = 16; // tiles per side of a cached piece of ground
 const MAX_PICTURES = 96; // of cached ground, 256 KB each; an animated block has up to 4
+const FEET = 15; // sprite pixels from the top of the tile to the lower edge of a figure
 const TALLEST = 8 * T; // no object is higher (house with chimney)
+const MAX_LOOKS = 200; // cached figures, 25 KB each
+const PORTRAIT_ROWS = 16; // sprite pixels
 const SMOKE_STEPS = 24; // animation steps a puff of smoke lives
 
 const INK = '#3b2536';
@@ -74,7 +78,7 @@ function assemble(image, { tiles }) {
 }
 
 export class Renderer {
-  constructor(canvas, scene, world, { tilesetImage, tileset, characterImage, tiles }) {
+  constructor(canvas, scene, world, { tilesetImage, tileset, tiles }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.world = world;
@@ -92,12 +96,12 @@ export class Renderer {
     };
     this.atlas = assemble(tilesetImage, tileset);
     this.colors = tileset.colors;
-    this.characters = characterImage;
-    this.tiles = tiles; // figures only
+    this.templates = tileset.figures;
+    this.figureColors = tiles.figureColors;
     this.scene = scene;
     this.g = scene.getContext('2d', { alpha: false }); // always fully covered
     this.blocks = new Map(); // piece of ground → canvas and its animated tiles
-    this.looks = new Map(); // look → picture of the figure
+    this.looks = new Map(); // look → pictures of the figure
     this.chunkPixels = new Map(); // chunk → small canvas, 1 pixel per tile
     this.biomeCache = new Map();
   }
@@ -277,14 +281,17 @@ export class Renderer {
     for (const f of figures) {
       const x = Math.round(f.x * T);
       const y = Math.round(f.y * T);
-      if (x <= v.x - 2 * T || y <= v.y - 2 * T || x >= v.x + v.w + T || y >= v.y + v.h + T)
+      if (x <= v.x - 2 * T || y <= v.y - 2 * T || x >= v.x + v.w + T || y >= v.y + v.h + 2 * T)
         continue;
-      people.push({ figure: f, x, y, foot: y + 14, box: { x, y, w: T, h: T } });
+      const { width: w, height: h } = this.templates;
+      // The feet stand on the tile, the head reaches into the one above
+      const top = y + FEET - h;
+      people.push({ figure: f, x, y: top, tileY: y, foot: y + 14, box: { x, y: top, w, h } });
     }
     for (const p of people) {
       const [tile, dx, dy] = p.figure.selected ? ['ring', -8, 3] : ['shadow_fig', 0, 0];
-      this.put(g, tile, p.x + dx - v.x, p.y + dy - v.y);
-      this.cover(p.foot, { x: p.x + dx, y: p.y + dy, ...this.size(tile) }, still, v);
+      this.put(g, tile, p.x + dx - v.x, p.tileY + dy - v.y);
+      this.cover(p.foot, { x: p.x + dx, y: p.tileY + dy, ...this.size(tile) }, still, v);
     }
     // The still objects are already there. Whatever moves is drawn over them, then what stands in
     // front of it once more, cut to its box
@@ -293,11 +300,26 @@ export class Renderer {
       this.cover(item.foot, this.boxOf(item), still, v);
     }
     // Front half of the ring once more: shows where the followed figure is behind a house
-    for (const p of people) if (p.figure.selected) this.ringFront(p.x - v.x - 8, p.y - v.y + 3);
+    const followed = people.find((p) => p.figure.selected);
+    if (followed) {
+      this.ringFront(followed.x - v.x - 8, followed.tileY - v.y + 3);
+      // but not over the head of somebody who stands in front
+      for (const p of people.sort(byFoot))
+        if (
+          p.foot > followed.foot &&
+          Math.abs(p.x - followed.x) < 2 * T &&
+          p.y < followed.foot + T
+        ) {
+          this.drawItem(g, p, v);
+          this.cover(p.foot, p.box, still, v);
+        }
+    }
     for (const p of people) {
-      const s = this.onScreen(p.x - v.x + T / 2, p.y - v.y - 2);
+      if (!p.figure.speaking && !p.figure.thinking) continue;
+      const { top } = this.figurePictures(p.figure.look);
+      const s = this.onScreen(p.x - v.x + T / 2, p.y - v.y + top - 2);
       if (p.figure.speaking) this.speakerBubble(s.x, s.y, p.figure.speaking);
-      else if (p.figure.thinking) this.bubble(s.x, s.y);
+      else this.bubble(s.x, s.y);
     }
   }
 
@@ -347,25 +369,35 @@ export class Renderer {
     }
   }
 
-  drawFigure(g, figure, x, y) {
-    g.drawImage(this.figurePicture(figure.look), x, y);
+  drawFigure(g, { look, direction, step }, x, y) {
+    const { width: w, height: h } = this.templates;
+    const column = DIRECTIONS.indexOf(direction) * STEPS + step;
+    g.drawImage(this.figurePictures(look).image, column * w, 0, w, h, x, y, w, h);
   }
 
-  // Layers of a look in one picture, drawn once
-  figurePicture(look) {
-    const cells = LAYER_ORDER.map((layer) => look[layer]);
-    const key = cells.join(';');
-    let c = this.looks.get(key);
-    if (!c) {
-      c = smallCanvas(T, T);
-      const g = c.getContext('2d');
-      const step = this.tiles.tileSize + this.tiles.spacing;
-      for (const cell of cells)
-        if (cell) g.drawImage(this.characters, cell[0] * step, cell[1] * step, T, T, 0, 0, T, T);
-      if (this.looks.size > 500) this.looks.clear();
-      this.looks.set(key, c);
+  // All directions and steps of a look side by side, painted once; top = first row with pixels
+  figurePictures(look) {
+    const key = LAYER_ORDER.map((layer) => look[layer]).join(';');
+    let entry = this.looks.get(key);
+    if (entry)
+      this.looks.delete(key); // used last → dropped last
+    else {
+      const { width: w, height: h } = this.templates;
+      const figure = figureOf(look, this.figureColors);
+      const image = smallCanvas(w * STEPS * DIRECTIONS.length, h);
+      const g = image.getContext('2d');
+      DIRECTIONS.forEach((direction, d) => {
+        for (let step = 0; step < STEPS; step++) {
+          const pixels = new ImageData(paintFigure(this.templates, figure, direction, step), w, h);
+          g.putImageData(pixels, (d * STEPS + step) * w, 0);
+        }
+      });
+      const front = paintFigure(this.templates, figure, 'down', 0);
+      entry = { image, top: Math.floor(front.findIndex((v) => v > 0) / 4 / w) };
+      if (this.looks.size >= MAX_LOOKS) this.looks.delete(this.looks.keys().next().value);
     }
-    return c;
+    this.looks.set(key, entry);
+    return entry;
   }
 
   // Three puffs that rise and grow
@@ -432,13 +464,25 @@ export class Renderer {
     }
   }
 
-  // Portrait: upper part (head) of the composed sprite on its own canvas
-  drawPortrait(canvas, look, rows = 10) {
+  // Portrait: head and shoulders from the front; the tip of a tall hat is cut off
+  drawPortrait(canvas, look) {
     const g = canvas.getContext('2d');
-    const k = canvas.width / T;
+    const k = canvas.height / PORTRAIT_ROWS;
+    const { width: w, headY } = this.templates;
+    const left = Math.round((canvas.width - w * k) / 2);
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, canvas.width, canvas.height);
-    g.drawImage(this.figurePicture(look), 0, 0, T, rows, 0, 0, T * k, rows * k);
+    g.drawImage(
+      this.figurePictures(look).image,
+      0,
+      headY,
+      w,
+      PORTRAIT_ROWS,
+      left,
+      0,
+      w * k,
+      PORTRAIT_ROWS * k,
+    );
   }
 
   // ---------- chunk overview ----------

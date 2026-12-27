@@ -14,7 +14,7 @@ UI texts are German and neutral (no direct address).
 | Global | map: one tile per chunk, villages with names (0042) | 32 CSS px per chunk | no |
 
 ## Following and detail view
-- Tapping (moved less than 8 px) a visible NPC in the normal view selects it (`pickFigure`, ¼ tile slack; a signpost reaches ½ tile higher): the camera follows, a ring marks it. Inside a house the camera stays at the door. Tapping elsewhere, dragging or "×" releases it. The selection is not saved.
+- Tapping (moved less than 8 px) a visible NPC in the normal view selects it (`pickFigure`, ¼ tile slack; figures and signposts reach ½ tile higher; the figure in front wins): the camera follows, a ring marks it. Inside a house the camera stays at the door. Tapping elsewhere, dragging or "×" releases it. The selection is not saved.
 - The detail view covers the lower half, in wide landscape the right side in full height; the NPC stands in the middle of the free area (`freeCentreShift`). Content from `describeNpc` (`app/js/sim/describe.mjs`): portrait, name, village, id, activity, then two tabs (0035; `role="tablist"`, arrow keys). The chosen tab stays when another NPC is tapped. Refreshed after every tick.
 
 | Tab | Content |

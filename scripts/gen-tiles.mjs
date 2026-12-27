@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { buildingTiles } from './tiles/buildings.mjs';
 import { overviewColors } from './tiles/colors.mjs';
 import { effectTiles } from './tiles/effects.mjs';
+import { FIGURES } from './tiles/figures.mjs';
 import { groundTiles } from './tiles/ground.mjs';
 import { mapTiles } from './tiles/map.mjs';
 import { natureTiles } from './tiles/nature.mjs';
@@ -21,7 +22,7 @@ export function buildTileset() {
   const block = (o) => `{\n${Object.entries(o).map(line).join(',\n')}\n  }`;
   return {
     png: encodePng(sheet.image(), PALETTE),
-    json: `{\n  "tileSize": ${TILE},\n  "tiles": ${block(sheet.tiles)},\n  "colors": ${block(overviewColors())}\n}\n`,
+    json: `{\n  "tileSize": ${TILE},\n  "tiles": ${block(sheet.tiles)},\n  "colors": ${block(overviewColors())},\n  "figures": ${block(FIGURES)}\n}\n`,
   };
 }
 

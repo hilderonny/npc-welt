@@ -49,6 +49,14 @@ test('screen point → tile, and tapping a figure', async () => {
   // A signpost reaches half a tile into the tile above
   assert.equal(pickFigure([{ id: 's', x: 5, y: 5 }], 5.5, 4.4), null);
   assert.equal(pickFigure([{ id: 's', x: 5, y: 5, rise: 0.5 }], 5.5, 4.4).id, 's');
+  // The head of a figure reaches into the tile above, also if somebody stands there
+  const column = [
+    { id: 'behind', x: 5, y: 4, rise: 0.5 },
+    { id: 'front', x: 5, y: 5, rise: 0.5 },
+  ];
+  assert.equal(pickFigure(column, 5.5, 4.8).id, 'front');
+  assert.equal(pickFigure(column, 5.5, 4.55).id, 'front');
+  assert.equal(pickFigure(column, 5.5, 4.4).id, 'behind');
 });
 
 test('followed figure stands in the middle of the area the detail view leaves free', () => {

@@ -66,16 +66,17 @@ export function freeCentreShift(cam, heightPx, panel) {
 }
 
 // Figure under a world point (a figure covers [x, x+1) × [y, y+1), with some slack for fingers;
-// rise = tiles it reaches further up); if there are several, the one with the nearest centre
+// rise = tiles it reaches further up). If there are several: a direct hit counts more than the
+// slack, then the one drawn in front, then the nearest centre
 export function pickFigure(figures, wx, wy, slack = 0.25) {
-  let best = null;
-  let bestD = Infinity;
+  const hits = [];
   for (const f of figures) {
     const top = f.y - (f.rise ?? 0);
-    if (wx < f.x - slack || wx >= f.x + 1 + slack || wy < top - slack || wy >= f.y + 1 + slack)
-      continue;
-    const d = (f.x + 0.5 - wx) ** 2 + (f.y + 0.5 - wy) ** 2;
-    if (d < bestD) [best, bestD] = [f, d];
+    const within = (s) => wx >= f.x - s && wx < f.x + 1 + s && wy >= top - s && wy < f.y + 1 + s;
+    if (!within(slack)) continue;
+    const d = (f.x + 0.5 - wx) ** 2 + ((top + f.y + 1) / 2 - wy) ** 2;
+    hits.push({ f, d, front: within(0) ? f.y : -Infinity });
   }
-  return best;
+  hits.sort((a, b) => (a.front === b.front ? a.d - b.d : b.front - a.front));
+  return hits[0]?.f ?? null;
 }

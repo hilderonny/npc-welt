@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TILESET, buildTileset } from '../scripts/gen-tiles.mjs';
 import { decodePng } from '../scripts/tiles/png.mjs';
+import { paletteOf } from '../app/js/render/figure.mjs';
 import { tileOf } from '../app/js/render/scene.mjs';
 import { GROUND, OBJECTS, WALL_STYLES } from '../app/js/world/tiles.mjs';
 
 const png = readFileSync(new URL('tileset.png', TILESET));
 const json = readFileSync(new URL('tileset.json', TILESET), 'utf8');
-const { tileSize, tiles, colors } = JSON.parse(json);
+const { tileSize, tiles, colors, figures } = JSON.parse(json);
 const image = decodePng(png);
 
 test('committed tile set equals the generator output (otherwise: npm run tiles)', () => {
@@ -40,6 +41,33 @@ test('plants for M13 are prepared', () => {
   );
   const wild = ['bush_red', 'bush_blue', 'bush_empty', 'herb_violet', 'herb_white'];
   for (const name of [...stages, ...wild]) assert.ok(tiles[name], name);
+});
+
+test('figure templates: all directions and steps, equal sizes, known characters only', () => {
+  const colors = { skin: '#c8a480', shirt: '#c66527', trim: '#a17d52', legs: '#4f4f4f' };
+  const known = new Set(['.', ...Object.keys(paletteOf(colors))]);
+  const { width, height, headY, bodyY, head, body, parts } = figures;
+  const check = (rows, w, name) => {
+    for (const row of rows) {
+      assert.equal(row.length, w, name);
+      for (const ch of row) assert.ok(known.has(ch), `${name}: ${ch}`);
+    }
+  };
+  // "side" serves right and left; from the front and behind the second step is mirrored
+  for (const view of ['down', 'up', 'side']) {
+    check(head[view], width, `head ${view}`);
+    assert.equal(headY + head[view].length, bodyY, view);
+    assert.equal(body[view].length, view === 'side' ? 3 : 2);
+    for (const rows of body[view]) {
+      check(rows, width, `body ${view}`);
+      assert.equal(bodyY + rows.length, height);
+    }
+    for (const [name, views] of Object.entries(parts))
+      for (const { x, y, rows } of views[view]) {
+        check(rows, rows[0].length, `${name} ${view}`);
+        assert.ok(x >= 0 && x + rows[0].length <= width && headY + y >= 0, `${name} ${view}`);
+      }
+  }
 });
 
 test('no tile is stored twice, the sheet has the right size', () => {

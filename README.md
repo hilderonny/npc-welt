@@ -2,7 +2,7 @@
 
 **Eine riesige Pixelwelt, deren Bewohner ihr eigenes Leben führen. Sie schauen zu.**
 
-![Dorfplatz von Haselfeld: Magda klagt Emil am Brunnen ihren Hunger](docs/images/titel.png)
+![Dorfplatz von Haselfeld: Mia verabschiedet sich am Brunnen von Johanna](docs/images/titel.png)
 
 ### ▶ [Im Browser starten](https://hilderonny.github.io/npc-welt/)
 
@@ -14,7 +14,7 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 
 | Dorfleben beobachten | Gedanken lesen |
 |:---:|:---:|
-| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Magda spricht mit Emil"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit zwei Reitern, unter dem Zustand stehen die Gedanken"> |
+| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Alma spricht mit Johanna"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit zwei Reitern, unter dem Zustand stehen die Gedanken"> |
 | Wer spricht, trägt eine Lautsprecherblase. Der Satz steht unten in der Dialogleiste. | Bedürfnisse, Charakter, Erinnerungen und jede Entscheidung im Klartext. |
 
 | Das Dorf von oben | Die ganze Welt |
@@ -83,6 +83,6 @@ Mehr dazu: [Spezifikation](docs/spec.md) (deutsch), [Entscheidungen](docs/decisi
 ## Lizenzen
 
 - Code: [0BSD](LICENSE)
-- Welt: eigener Kachelsatz, gezeichnet vom Code in `scripts/tiles/`, 0BSD
-- Figuren: *Roguelike Characters* von [Kenney](https://kenney.nl), CC0. Danke, Kenney!
+- Welt und Figuren: eigener Kachelsatz, gezeichnet vom Code in `scripts/tiles/`, 0BSD
+- Farben der Figuren: aus *Roguelike Characters* von [Kenney](https://kenney.nl), CC0. Danke, Kenney!
 - Schrift: [VT323](https://fonts.google.com/specimen/VT323) von Peter Hull, [SIL Open Font License 1.1](app/assets/fonts/LICENSE-vt323.txt)

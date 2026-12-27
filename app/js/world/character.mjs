@@ -1,4 +1,5 @@
-// Look of a figure from layers of the Kenney character set, deterministic from the seed.
+// Look of a figure as one cell per layer, deterministic from the seed. The cells are ids: which
+// colours and shapes they stand for is decided by render/figure.mjs. Saves contain them.
 import { Rng } from '../core/rng.mjs';
 
 export const LAYER_ORDER = ['body', 'legs', 'torso', 'hair', 'hat'];
