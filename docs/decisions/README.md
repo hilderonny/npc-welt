@@ -61,3 +61,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0037](0037-signpost-lists-residents.md) | The signpost lists the residents of its village | accepted |
 | [0038](0038-food-and-discoveries.md) | Activities grow out of need: real food and discoveries by combining | accepted |
 | [0039](0039-order-food-first.md) | Food first, then discovering, then passing on | accepted |
+| [0040](0040-food-knowledge.md) | Food is scarce, unknown at first, and hungry NPCs can ask for it | accepted |

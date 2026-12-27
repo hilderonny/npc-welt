@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-23
-- **Note:** food and discoveries come before the dialogue system (0039)
+- **Note:** food and discoveries come before the dialogue system (0039); asking for food already comes with M13 (0040)
 
 ## Context
 0028 left open whether the dialogue system is built as part of M5 (memory and learning).

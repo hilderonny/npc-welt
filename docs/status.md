@@ -7,7 +7,7 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 |---|---|---|---|
 | M0–M4 | Foundation, villages, NPCs, observing, speaking | `plans/M4-speech.md` | done |
 | M5a | Memory | `plans/M5a-memory.md` | done |
-| M13 | Food in the world (0038) | – | idea |
+| M13 | Food in the world (0038, 0040) | `plans/M13-food.md` | planned |
 | M14 | Hands and stores | – | idea |
 | M5b | Learning (0031) | – | idea |
 | M15 | Discovering | – | idea |
@@ -28,4 +28,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Next: plan M13. Contents of M13–M19, M5b, M5c, M6: 0039. Unconfirmed: proposals in 0028 (M12).
+Next: graphics rebuild, then M13. Contents of M13–M19, M5b, M5c, M6: 0039. Unconfirmed: proposals in 0028 (M12).
