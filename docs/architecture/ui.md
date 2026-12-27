@@ -3,18 +3,18 @@
 UI texts are German and neutral (no direct address).
 
 ## Layout and movement
-- The canvas always fills the screen; controls sit in a centred column (`--ui-width`, 480 px); in landscape from 960 px width they move to the edges (0034, media query at the end of `app.css`). Header: title, zoom level, position, village name (id as tooltip), followed NPC, menu (export/import).
+- The world (two canvases, see `graphics.md`) always fills the screen; controls sit in a centred column (`--ui-width`, 480 px); in landscape from 960 px width they move to the edges (0034, media query at the end of `app.css`). Header: title, zoom level, position, village name (id as tooltip), followed NPC, menu (export/import).
 - Pan by dragging (pointer events, `touch-action: none`).
 - Zoom only with + and − (`ZOOM_LEVELS` in `camera.mjs`):
 
 | Level | Display | Scale | Live |
 |---|---|---|---|
 | Normal | tiles and sprites | 32 CSS px per tile | yes |
-| Chunkübersicht | average colour per tile, NPCs as white dots, village names | 4 CSS px per tile | yes |
-| Global | biome colour per chunk, villages as little houses | 4 CSS px per chunk | no |
+| Chunkübersicht | one colour per tile, NPCs as white dots, village names | 4 CSS px per tile | yes |
+| Global | map: one tile per chunk, villages with names (0042) | 32 CSS px per chunk | no |
 
 ## Following and detail view
-- Tapping (moved less than 8 px) a visible NPC in the normal view selects it (`pickFigure`, ¼ tile slack): the camera follows, a ring marks it. Inside a house the camera stays at the door. Tapping elsewhere, dragging or "×" releases it. The selection is not saved.
+- Tapping (moved less than 8 px) a visible NPC in the normal view selects it (`pickFigure`, ¼ tile slack; a signpost reaches ½ tile higher): the camera follows, a ring marks it. Inside a house the camera stays at the door. Tapping elsewhere, dragging or "×" releases it. The selection is not saved.
 - The detail view covers the lower half, in wide landscape the right side in full height; the NPC stands in the middle of the free area (`freeCentreShift`). Content from `describeNpc` (`app/js/sim/describe.mjs`): portrait, name, village, id, activity, then two tabs (0035; `role="tablist"`, arrow keys). The chosen tab stays when another NPC is tapped. Refreshed after every tick.
 
 | Tab | Content |

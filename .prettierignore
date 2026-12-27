@@ -4,3 +4,4 @@ app/vendor/
 package-lock.json
 app/sw.js
 tests/meta.test.mjs
+app/assets/tileset.json

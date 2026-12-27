@@ -5,7 +5,7 @@ import { CHUNK_SIZE } from '../world/generator.mjs';
 export const ZOOM_LEVELS = [
   { id: 'normal', label: 'Normal', pxPerTile: 32 },
   { id: 'chunk', label: 'Chunkübersicht', pxPerTile: 4 },
-  { id: 'global', label: 'Global', pxPerTile: 4 / CHUNK_SIZE },
+  { id: 'global', label: 'Global', pxPerTile: 32 / CHUNK_SIZE },
 ];
 
 export function createCamera(x = 0, y = 0, level = 0) {
@@ -54,22 +54,25 @@ export function toWorld(cam, sx, sy, widthPx, heightPx) {
 }
 
 // Offset (tiles) from a followed figure to the camera, so that the figure stands in the middle of the
-// area the detail view leaves free: left of a panel in full height, else the upper half of the screen
+// area the detail view leaves free: left of a panel in full height, else the upper half of the screen.
+// Whole sprite pixels (1/16 tile), otherwise the figure would tremble against the ground.
 export function freeCentreShift(cam, heightPx, panel) {
   if (!panel) return { x: 0, y: 0 };
   const s = pxPerTile(cam);
+  const whole = (tiles) => Math.round(tiles * 16) / 16;
   return panel.offsetHeight > heightPx * 0.75
-    ? { x: panel.offsetWidth / 2 / s, y: 0 }
-    : { x: 0, y: heightPx / 4 / s };
+    ? { x: whole(panel.offsetWidth / 2 / s), y: 0 }
+    : { x: 0, y: whole(heightPx / 4 / s) };
 }
 
-// Figure under a world point (a figure covers [x, x+1) × [y, y+1), with some slack for fingers);
-// if there are several, the one with the nearest centre
+// Figure under a world point (a figure covers [x, x+1) × [y, y+1), with some slack for fingers;
+// rise = tiles it reaches further up); if there are several, the one with the nearest centre
 export function pickFigure(figures, wx, wy, slack = 0.25) {
   let best = null;
   let bestD = Infinity;
   for (const f of figures) {
-    if (wx < f.x - slack || wx >= f.x + 1 + slack || wy < f.y - slack || wy >= f.y + 1 + slack)
+    const top = f.y - (f.rise ?? 0);
+    if (wx < f.x - slack || wx >= f.x + 1 + slack || wy < top - slack || wy >= f.y + 1 + slack)
       continue;
     const d = (f.x + 0.5 - wx) ** 2 + (f.y + 0.5 - wy) ** 2;
     if (d < bestD) [best, bestD] = [f, d];

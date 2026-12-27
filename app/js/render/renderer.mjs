@@ -1,17 +1,28 @@
-// Draws the world on a canvas: depending on zoom level as tiles, one pixel per tile or per chunk.
+// Draws the world on a canvas: from tiles (normal), one dot per tile (chunk overview), as a map.
+// What is drawn where is decided by ground.mjs, scene.mjs and worldmap.mjs.
+//
+// Two canvases on top of each other: the lower one (scene) has one pixel per sprite pixel and is
+// enlarged by the browser in one piece. So tiles always fit together without gaps, also at a
+// fractional devicePixelRatio, and little has to be drawn. The upper one has the resolution of the
+// screen: bubbles, names and the chunk overview.
 import { CHUNK_SIZE, GROUND, OBJECTS, chunkBiome } from '../world/generator.mjs';
 import { REGION_SIZE, VILLAGE_RADIUS } from '../world/village.mjs';
 import { LAYER_ORDER } from '../world/character.mjs';
+import { QUARTERS } from './autotile.mjs';
 import { pxPerTile, toScreen, visibleTiles } from './camera.mjs';
+import { groundLayers, tileView } from './ground.mjs';
+import { byFoot, houseStyle, objectsIn } from './scene.mjs';
+import { freeLabels, mapItems, mapLayers, villageItems } from './worldmap.mjs';
 
-const BIOME_COLORS = {
-  ocean: '#3f8fb5',
-  beach: '#e4d8bd',
-  meadow: '#8cc334',
-  forest: '#4c935c',
-  desert: '#d9c48f',
-  mountains: '#a8b6b7',
-};
+const T = 16; // sprite pixels per tile
+const BLOCK = 16; // tiles per side of a cached piece of ground
+const MAX_PICTURES = 96; // of cached ground, 256 KB each; an animated block has up to 4
+const TALLEST = 8 * T; // no object is higher (house with chimney)
+const SMOKE_STEPS = 24; // animation steps a puff of smoke lives
+
+const INK = '#3b2536';
+const PAPER = '#fbe9c6';
+const LIGHT = '#fff6df';
 
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -22,14 +33,71 @@ export function loadImage(src) {
   });
 }
 
+function smallCanvas(width, height) {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  return c;
+}
+
+// Puts the cells of the tile set together again: every tile and frame in one piece, so that a tree
+// or a well is a single copy. Result: { image, tiles: name → { w, h, frames: [[x, y], …] } }
+function assemble(image, { tiles }) {
+  const WIDTH = 32 * T;
+  const placed = {};
+  let [x, y, row] = [0, 0, 0];
+  for (const [name, t] of Object.entries(tiles)) {
+    const w = t.w * T;
+    const h = t.h * T;
+    const frames = t.frames.map(() => {
+      if (x + w > WIDTH) [x, y, row] = [0, y + row, 0];
+      const at = [x, y];
+      x += w;
+      row = Math.max(row, h);
+      return at;
+    });
+    placed[name] = { w, h, frames };
+  }
+  const canvas = smallCanvas(WIDTH, y + row);
+  const g = canvas.getContext('2d');
+  for (const [name, t] of Object.entries(tiles))
+    t.frames.forEach((cells, f) => {
+      const [ox, oy] = placed[name].frames[f];
+      cells.forEach((cell, i) => {
+        if (!cell) return;
+        const dx = ox + (i % t.w) * T;
+        const dy = oy + Math.floor(i / t.w) * T;
+        g.drawImage(image, cell[0] * T, cell[1] * T, T, T, dx, dy, T, T);
+      });
+    });
+  return { image: canvas, tiles: placed };
+}
+
 export class Renderer {
-  constructor(canvas, world, { terrainImage, characterImage, tiles }) {
+  constructor(canvas, scene, world, { tilesetImage, tileset, characterImage, tiles }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.world = world;
-    this.terrain = terrainImage;
+    const tileAt = tileView(world);
+    this.ground = {
+      name: 'world',
+      layersAt: (x, y) => groundLayers(tileAt, x, y),
+      stillIn: (area) => objectsIn(world, area, true),
+    };
+    const biomeAt = (cx, cy) => this.biome(cx, cy);
+    this.map = {
+      name: 'map',
+      layersAt: (cx, cy) => mapLayers(biomeAt, cx, cy),
+      stillIn: (area) => this.itemsOnMap(area),
+    };
+    this.atlas = assemble(tilesetImage, tileset);
+    this.colors = tileset.colors;
     this.characters = characterImage;
-    this.tiles = tiles;
+    this.tiles = tiles; // figures only
+    this.scene = scene;
+    this.g = scene.getContext('2d', { alpha: false }); // always fully covered
+    this.blocks = new Map(); // piece of ground → canvas and its animated tiles
+    this.looks = new Map(); // look → picture of the figure
     this.chunkPixels = new Map(); // chunk → small canvas, 1 pixel per tile
     this.biomeCache = new Map();
   }
@@ -37,99 +105,316 @@ export class Renderer {
   resize(widthCss, heightCss, dpr) {
     this.width = widthCss;
     this.height = heightCss;
+    this.dpr = dpr;
     this.canvas.width = Math.round(widthCss * dpr);
     this.canvas.height = Math.round(heightCss * dpr);
+    // Even size: the camera is exactly in the middle. One pixel more on each side for rounding
+    this.scene.width = 2 * Math.ceil(widthCss / 4) + 2;
+    this.scene.height = 2 * Math.ceil(heightCss / 4) + 2;
+    // Centre of the scene = centre of the screen, see onScreen()
+    const { style, width, height } = this.scene;
+    style.width = `${width * 2}px`;
+    style.height = `${height * 2}px`;
+    style.left = `${widthCss / 2 - width}px`;
+    style.top = `${heightCss / 2 - height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.ctx.imageSmoothingEnabled = false;
   }
 
-  draw(cam, figures = []) {
+  // step: animation clock, one step per 100 ms; always 0 = everything stands still
+  draw(cam, figures = [], step = 0) {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#1b2a33';
-    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.clearRect(0, 0, this.width, this.height);
+    this.scene.hidden = cam.level === 1;
+    this.step = step;
     if (cam.level === 0) this.drawTiles(cam, figures);
     else if (cam.level === 1) this.drawChunkPixels(cam, figures);
-    else this.drawGlobal(cam);
+    else this.drawMap(cam);
   }
 
-  // Catalogue entry: one cell (cell) or stacked cells (cells)
-  terrainSprite(name, dx, dy, size) {
-    const e = this.tiles.terrain[name];
-    for (const cell of e.cells || [e.cell]) this.sprite(this.terrain, cell, dx, dy, size);
+  // ---------- tiles ----------
+
+  // Number of the picture for a tile with n pictures: water has 4, everything else 2
+  frame(n, phase = 0) {
+    if (n === 1) return 0;
+    return n === 4 ? (this.step >> 1) & 3 : ((this.step >> 2) + phase) & 1;
   }
 
-  sprite(img, [col, row], dx, dy, size) {
-    const step = this.tiles.tileSize + this.tiles.spacing;
-    const t = this.tiles.tileSize;
-    this.ctx.drawImage(img, col * step, row * step, t, t, dx, dy, size, size);
+  // clip { x, y, w, h }: draw only this part of the canvas
+  put(g, tile, x, y, frame = 0, clip = null) {
+    const { w, h, frames } = this.atlas.tiles[tile];
+    const [sx, sy] = frames[frame];
+    if (!clip) return g.drawImage(this.atlas.image, sx, sy, w, h, x, y, w, h);
+    const x0 = Math.max(x, clip.x);
+    const y0 = Math.max(y, clip.y);
+    const cw = Math.min(x + w, clip.x + clip.w) - x0;
+    const ch = Math.min(y + h, clip.y + clip.h) - y0;
+    if (cw <= 0 || ch <= 0) return;
+    g.drawImage(this.atlas.image, sx + x0 - x, sy + y0 - y, cw, ch, x0, y0, cw, ch);
   }
+
+  // Layer from ground.mjs or worldmap.mjs: whole tile or four quarters
+  putLayer(g, layer, x, y, frame = 0) {
+    if (!layer.cases) return this.put(g, layer.tile, x, y, frame);
+    const q = T / 2;
+    layer.cases.forEach((name, i) => {
+      const [sx, sy] = this.atlas.tiles[`${layer.tile}_${name}`].frames[frame];
+      const dx = QUARTERS[i][0] * q;
+      const dy = QUARTERS[i][1] * q;
+      g.drawImage(this.atlas.image, sx + dx, sy + dy, q, q, x + dx, y + dy, q, q);
+    });
+  }
+
+  layerFrames = (layer) =>
+    this.atlas.tiles[layer.cases ? `${layer.tile}_full` : layer.tile].frames.length;
+
+  // Origin and size of the scene in sprite pixels of the world (or of the map)
+  view(centreX, centreY) {
+    const { width: w, height: h } = this.scene;
+    return { x: Math.round(centreX) - w / 2, y: Math.round(centreY) - h / 2, w, h };
+  }
+
+  // Position on the scene → CSS pixels
+  onScreen(x, y) {
+    return {
+      x: this.width / 2 + (x - this.scene.width / 2) * 2,
+      y: this.height / 2 + (y - this.scene.height / 2) * 2,
+    };
+  }
+
+  // ---------- ground in blocks ----------
+
+  // source { name, layersAt(x, y), stillIn(area) }: what the world or the map consists of.
+  // A block is a picture of BLOCK × BLOCK tiles with ground, shadows and everything that never
+  // changes. It is drawn once per animation frame and reused.
+  block(source, bx, by) {
+    const key = `${source.name},${bx},${by}`;
+    let b = this.blocks.get(key);
+    if (b)
+      this.blocks.delete(key); // used last → evicted last
+    else b = this.newBlock(source, bx, by);
+    this.blocks.set(key, b);
+    const f = this.frame(b.n);
+    if (!b.pictures[f]) {
+      const g = this.newPicture(b, f);
+      g.drawImage(b.pictures[b.first], 0, 0);
+      for (const cell of b.animated) this.paint(g, b, [cell], { ...cell, w: T, h: T });
+    }
+    return b.pictures[f];
+  }
+
+  newBlock(source, bx, by) {
+    const cells = [];
+    for (let ty = 0; ty < BLOCK; ty++)
+      for (let tx = 0; tx < BLOCK; tx++) {
+        const layers = source.layersAt(bx * BLOCK + tx, by * BLOCK + ty);
+        cells.push({ layers, x: tx * T, y: ty * T, n: Math.max(...layers.map(this.layerFrames)) });
+      }
+    const [x0, y0] = [bx * BLOCK, by * BLOCK];
+    const b = {
+      n: Math.max(...cells.map((c) => c.n)), // number of animation frames
+      animated: cells.filter((c) => c.n > 1),
+      still: source.stillIn({ x0, y0, x1: x0 + BLOCK - 1, y1: y0 + BLOCK - 1 }),
+      x: x0 * T,
+      y: y0 * T,
+      pictures: [],
+    };
+    b.first = this.frame(b.n);
+    const g = this.newPicture(b, b.first);
+    this.paint(g, b, cells, { x: 0, y: 0, w: BLOCK * T, h: BLOCK * T });
+    return b;
+  }
+
+  newPicture(b, f) {
+    b.pictures[f] = smallCanvas(BLOCK * T, BLOCK * T);
+    return b.pictures[f].getContext('2d');
+  }
+
+  // Paints some cells of a block and everything that stands on them, only inside clip
+  paint(g, b, cells, clip) {
+    for (const c of cells)
+      for (const layer of c.layers)
+        this.putLayer(g, layer, c.x, c.y, this.frame(this.layerFrames(layer)));
+    for (const item of b.still)
+      for (const s of item.shadows || []) this.put(g, s.tile, s.x - b.x, s.y - b.y, 0, clip);
+    for (const item of b.still) this.drawItem(g, item, b, clip);
+  }
+
+  drawBlocks(source, v) {
+    const size = BLOCK * T;
+    let visible = 0;
+    for (let by = Math.floor(v.y / size); by * size < v.y + v.h; by++)
+      for (let bx = Math.floor(v.x / size); bx * size < v.x + v.w; bx++) {
+        this.g.drawImage(this.block(source, bx, by), bx * size - v.x, by * size - v.y);
+        visible++;
+      }
+    // Oldest blocks go first; what is on the screen always stays
+    let pictures = 0;
+    for (const b of this.blocks.values()) pictures += b.n;
+    for (const [key, b] of this.blocks) {
+      if (pictures <= MAX_PICTURES || this.blocks.size <= visible) break;
+      this.blocks.delete(key);
+      pictures -= b.n;
+    }
+  }
+
+  // ---------- normal view ----------
 
   drawTiles(cam, figures) {
-    const s = pxPerTile(cam);
-    const v = visibleTiles(cam, this.width, this.height);
-    const terrain = this.tiles.terrain;
-    for (let y = v.y0; y <= v.y1; y++) {
-      for (let x = v.x0; x <= v.x1; x++) {
-        const t = this.world.tile(x, y);
-        const p = toScreen(cam, x, y, this.width, this.height);
-        const px = Math.floor(p.x);
-        const py = Math.floor(p.y);
-        this.sprite(this.terrain, terrain[t.ground].cell, px, py, s + 1);
-        if (t.object) this.terrainSprite(t.object, px, py, s);
-      }
-    }
+    const g = this.g;
+    const v = this.view(cam.x * T, cam.y * T);
+    this.drawBlocks(this.ground, v);
+    const area = {
+      x0: Math.floor(v.x / T),
+      y0: Math.floor(v.y / T),
+      x1: Math.floor((v.x + v.w - 1) / T),
+      y1: Math.floor((v.y + v.h - 1) / T),
+    };
+    const key = Object.values(area).join();
+    if (this.still?.key !== key) this.still = { key, list: objectsIn(this.world, area, true) };
+    const still = this.still.list;
+    const people = [];
     for (const f of figures) {
-      const p = toScreen(cam, f.x, f.y, this.width, this.height);
-      if (p.x < -s || p.y < -s || p.x > this.width || p.y > this.height) continue;
-      if (f.selected) this.marker(p.x, p.y, s);
-      for (const layer of LAYER_ORDER) {
-        if (f.look[layer])
-          this.sprite(this.characters, f.look[layer], Math.floor(p.x), Math.floor(p.y), s);
-      }
-      if (f.speaking) this.speakerBubble(p.x + s * 0.5, p.y - s * 0.15, s, f.speaking);
-      else if (f.thinking) this.bubble(p.x + s * 0.5, p.y - s * 0.15, s);
+      const x = Math.round(f.x * T);
+      const y = Math.round(f.y * T);
+      if (x <= v.x - 2 * T || y <= v.y - 2 * T || x >= v.x + v.w + T || y >= v.y + v.h + T)
+        continue;
+      people.push({ figure: f, x, y, foot: y + 14, box: { x, y, w: T, h: T } });
+    }
+    for (const p of people) {
+      const [tile, dx, dy] = p.figure.selected ? ['ring', -8, 3] : ['shadow_fig', 0, 0];
+      this.put(g, tile, p.x + dx - v.x, p.y + dy - v.y);
+      this.cover(p.foot, { x: p.x + dx, y: p.y + dy, ...this.size(tile) }, still, v);
+    }
+    // The still objects are already there. Whatever moves is drawn over them, then what stands in
+    // front of it once more, cut to its box
+    for (const item of [...objectsIn(this.world, area, false), ...people].sort(byFoot)) {
+      this.drawItem(g, item, v);
+      this.cover(item.foot, this.boxOf(item), still, v);
+    }
+    // Front half of the ring once more: shows where the followed figure is behind a house
+    for (const p of people) if (p.figure.selected) this.ringFront(p.x - v.x - 8, p.y - v.y + 3);
+    for (const p of people) {
+      const s = this.onScreen(p.x - v.x + T / 2, p.y - v.y - 2);
+      if (p.figure.speaking) this.speakerBubble(s.x, s.y, p.figure.speaking);
+      else if (p.figure.thinking) this.bubble(s.x, s.y);
     }
   }
 
-  // Thinking bubble "…" above the head (x/y = bottom centre)
-  bubble(x, y, s) {
-    const ctx = this.ctx;
-    const w = s * 0.8;
-    const h = s * 0.42;
-    ctx.beginPath();
-    ctx.roundRect(x - w / 2, y - h, w, h, h / 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#14202a';
-    ctx.lineWidth = 1.5;
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#14202a';
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      ctx.arc(x + i * w * 0.22, y - h / 2, s * 0.045, 0, Math.PI * 2);
-      ctx.fill();
+  size(tile) {
+    const { w, h } = this.atlas.tiles[tile];
+    return { w, h };
+  }
+
+  boxOf(item) {
+    if (item.box) return item.box;
+    // Smoke rises 30 pixels and drifts to the right
+    if (item.tile === 'smoke') return { x: item.x - 2, y: item.y - 30, w: T + 12, h: T + 30 };
+    return { x: item.x, y: item.y, ...this.size(item.tile) };
+  }
+
+  // Draws the still objects (sorted by foot line) that stand in front of foot over the box
+  cover(foot, box, still, v) {
+    let i = 0;
+    let end = still.length;
+    while (i < end) {
+      const mid = (i + end) >> 1;
+      if (still[mid].foot > foot) end = mid;
+      else i = mid + 1;
     }
+    let clip = null;
+    for (; i < still.length && still[i].foot < box.y + box.h + TALLEST; i++) {
+      const b = this.boxOf(still[i]);
+      const apart =
+        b.x >= box.x + box.w || b.x + b.w <= box.x || b.y >= box.y + box.h || b.y + b.h <= box.y;
+      if (apart) continue;
+      clip ??= { ...box, x: box.x - v.x, y: box.y - v.y };
+      this.drawItem(this.g, still[i], v, clip);
+    }
+  }
+
+  // o: origin of the canvas in sprite pixels of the world
+  drawItem(g, item, o, clip = null) {
+    const x = item.x - o.x;
+    const y = item.y - o.y;
+    if (item.figure) this.drawFigure(g, item.figure, x, y);
+    else if (item.tile === 'smoke') this.drawSmoke(g, x, y);
+    else if (item.parts) {
+      for (const p of item.parts) this.put(g, p.tile, p.x - o.x, p.y - o.y, 0, clip);
+    } else {
+      const n = this.atlas.tiles[item.tile].frames.length;
+      this.put(g, item.tile, x, y, this.frame(n, item.phase), clip);
+    }
+  }
+
+  drawFigure(g, figure, x, y) {
+    g.drawImage(this.figurePicture(figure.look), x, y);
+  }
+
+  // Layers of a look in one picture, drawn once
+  figurePicture(look) {
+    const cells = LAYER_ORDER.map((layer) => look[layer]);
+    const key = cells.join(';');
+    let c = this.looks.get(key);
+    if (!c) {
+      c = smallCanvas(T, T);
+      const g = c.getContext('2d');
+      const step = this.tiles.tileSize + this.tiles.spacing;
+      for (const cell of cells)
+        if (cell) g.drawImage(this.characters, cell[0] * step, cell[1] * step, T, T, 0, 0, T, T);
+      if (this.looks.size > 500) this.looks.clear();
+      this.looks.set(key, c);
+    }
+    return c;
+  }
+
+  // Three puffs that rise and grow
+  drawSmoke(g, x, y) {
+    for (let k = 0; k < 3; k++) {
+      const t = ((this.step + k * 8) % SMOKE_STEPS) / SMOKE_STEPS;
+      const dx = Math.round(Math.sin(t * 6) * 2 + t * 7);
+      this.put(g, 'smoke', x + dx, y - Math.round(t * 30), Math.floor(t * 3));
+    }
+  }
+
+  ringFront(x, y) {
+    const t = this.atlas.tiles.ring;
+    const [sx, sy] = t.frames[0];
+    const h = 7;
+    const from = t.h - h;
+    this.g.drawImage(this.atlas.image, sx, sy + from, t.w, h, x, y + from, t.w, h);
+  }
+
+  // Paper note above the head (x/y = bottom centre, CSS pixels)
+  note(x, y, w, h) {
+    const ctx = this.ctx;
+    const left = Math.round(x - w / 2);
+    const top = Math.round(y - h);
+    ctx.fillStyle = 'rgba(59, 37, 54, 0.45)';
+    ctx.fillRect(left - 2, top + h, w + 4, 6);
+    ctx.fillStyle = INK;
+    ctx.fillRect(left - 2, top - 2, w + 4, h + 4);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(left, top, w, h);
+    ctx.fillStyle = INK;
+  }
+
+  // Thinking bubble "…"
+  bubble(x, y) {
+    this.note(x, y, 26, 14);
+    for (let i = -1; i <= 1; i++) this.ctx.fillRect(Math.round(x) + i * 7 - 2, y - 9, 4, 4);
   }
 
   // Speech bubble with speaker symbol; size and sound arcs by volume (1–3)
-  speakerBubble(x, y, s, volume) {
+  speakerBubble(x, y, volume) {
     const ctx = this.ctx;
-    const k = 0.75 + volume * 0.15;
-    const w = s * 0.8 * k;
-    const h = s * 0.46 * k;
-    ctx.beginPath();
-    ctx.roundRect(x - w / 2, y - h, w, h, h / 3);
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#14202a';
-    ctx.lineWidth = 1.5;
-    ctx.fill();
-    ctx.stroke();
+    const w = 24 + volume * 6;
+    const h = 16 + volume * 4;
+    this.note(x, y, w, h);
     // Speaker: box + cone, sound arcs to the right of it
-    const u = h / 6;
-    const cx = x - w * 0.22;
+    const u = h / 9;
+    const cx = x - w * 0.18;
     const cy = y - h / 2;
-    ctx.fillStyle = '#14202a';
     ctx.fillRect(cx - u * 1.6, cy - u * 0.8, u * 1.2, u * 1.6);
     ctx.beginPath();
     ctx.moveTo(cx - u * 0.4, cy - u * 0.8);
@@ -138,10 +423,11 @@ export class Renderer {
     ctx.lineTo(cx - u * 0.4, cy + u * 0.8);
     ctx.closePath();
     ctx.fill();
-    ctx.lineWidth = Math.max(1, u * 0.55);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = Math.max(1.5, u * 0.7);
     for (let i = 1; i <= volume; i++) {
       ctx.beginPath();
-      ctx.arc(cx + u * 0.9, cy, u * (0.9 + i * 1.1), -Math.PI / 4, Math.PI / 4);
+      ctx.arc(cx + u * 0.9, cy, u * (0.6 + i * 1.2), -Math.PI / 4, Math.PI / 4);
       ctx.stroke();
     }
   }
@@ -149,53 +435,24 @@ export class Renderer {
   // Portrait: upper part (head) of the composed sprite on its own canvas
   drawPortrait(canvas, look, rows = 10) {
     const g = canvas.getContext('2d');
-    const k = canvas.width / this.tiles.tileSize;
-    const step = this.tiles.tileSize + this.tiles.spacing;
+    const k = canvas.width / T;
     g.imageSmoothingEnabled = false;
     g.clearRect(0, 0, canvas.width, canvas.height);
-    for (const layer of LAYER_ORDER) {
-      const cell = look[layer];
-      if (!cell) continue;
-      g.drawImage(
-        this.characters,
-        cell[0] * step,
-        cell[1] * step,
-        this.tiles.tileSize,
-        rows,
-        0,
-        0,
-        this.tiles.tileSize * k,
-        rows * k,
-      );
-    }
+    g.drawImage(this.figurePicture(look), 0, 0, T, rows, 0, 0, T * k, rows * k);
   }
 
-  // Selection ring under the feet (shape, not only colour)
-  marker(x, y, s) {
-    const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.ellipse(x + s / 2, y + s * 0.92, s * 0.42, s * 0.16, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(20, 30, 40, 0.8)';
-    ctx.stroke();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#ffffff';
-    ctx.stroke();
-  }
+  // ---------- chunk overview ----------
 
   chunkCanvas(cx, cy) {
     const key = `${cx},${cy}`;
     let c = this.chunkPixels.get(key);
     if (c) return c;
     const chunk = this.world.chunk(cx, cy);
-    c = document.createElement('canvas');
-    c.width = c.height = CHUNK_SIZE;
+    c = smallCanvas(CHUNK_SIZE, CHUNK_SIZE);
     const g = c.getContext('2d');
     const img = g.createImageData(CHUNK_SIZE, CHUNK_SIZE);
     const rgb = (name) => {
-      const hex = this.tiles.terrain[name].color;
+      const hex = this.colors[name];
       return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     };
     const ground = GROUND.map(rgb);
@@ -205,28 +462,38 @@ export class Renderer {
       img.data.set([...col, 255], i * 4);
     }
     g.putImageData(img, 0, 0);
+    // Roofs in the same colour as in the normal view
+    if (chunk.village) {
+      const [, rx, ry] = chunk.village.split(':').map(Number);
+      for (const b of this.world.village(rx, ry).buildings) {
+        if (b.type !== 'house') continue;
+        g.fillStyle = this.colors[`roof_${houseStyle(b.id).roof}`];
+        g.fillRect(b.x - cx * CHUNK_SIZE, b.y - cy * CHUNK_SIZE, b.w, b.h - 1);
+      }
+    }
     if (this.chunkPixels.size > 64) this.chunkPixels.delete(this.chunkPixels.keys().next().value);
     this.chunkPixels.set(key, c);
     return c;
   }
 
   drawChunkPixels(cam, figures = []) {
-    const s = pxPerTile(cam);
     const v = visibleTiles(cam, this.width, this.height);
+    // Edges on whole device pixels, neighbours share them
+    const edge = (c, centre, size) =>
+      Math.round((size / 2 + (c * CHUNK_SIZE - centre) * pxPerTile(cam)) * this.dpr);
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (let cy = Math.floor(v.y0 / CHUNK_SIZE); cy <= Math.floor(v.y1 / CHUNK_SIZE); cy++) {
       for (let cx = Math.floor(v.x0 / CHUNK_SIZE); cx <= Math.floor(v.x1 / CHUNK_SIZE); cx++) {
-        const p = toScreen(cam, cx * CHUNK_SIZE, cy * CHUNK_SIZE, this.width, this.height);
-        this.ctx.drawImage(
-          this.chunkCanvas(cx, cy),
-          Math.floor(p.x),
-          Math.floor(p.y),
-          CHUNK_SIZE * s,
-          CHUNK_SIZE * s,
-        );
+        const x = edge(cx, cam.x, this.width);
+        const y = edge(cy, cam.y, this.height);
+        const w = edge(cx + 1, cam.x, this.width) - x;
+        const h = edge(cy + 1, cam.y, this.height) - y;
+        ctx.drawImage(this.chunkCanvas(cx, cy), x, y, w, h);
       }
     }
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     // NPCs as dots, the followed one larger with a ring
-    const ctx = this.ctx;
     for (const f of figures) {
       const p = toScreen(cam, f.x + 0.5, f.y + 0.5, this.width, this.height);
       if (p.x < -8 || p.y < -8 || p.x > this.width + 8 || p.y > this.height + 8) continue;
@@ -245,8 +512,7 @@ export class Renderer {
         ctx.stroke();
       }
     }
-    this.ctx.font = '18px VT323, monospace';
-    this.ctx.textAlign = 'center';
+    ctx.font = '18px VT323, monospace';
     for (const site of this.visibleVillages(v)) {
       const p = toScreen(cam, site.x + 0.5, site.y - VILLAGE_RADIUS - 1, this.width, this.height);
       this.label(site.name, p.x, p.y);
@@ -256,11 +522,13 @@ export class Renderer {
   // Village names easy to read: light text with dark outline
   label(text, x, y) {
     const ctx = this.ctx;
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(20, 30, 40, 0.85)';
-    ctx.fillStyle = '#fff';
-    ctx.strokeText(text, x, y);
-    ctx.fillText(text, x, y);
+    ctx.strokeStyle = INK;
+    ctx.fillStyle = LIGHT;
+    ctx.strokeText(text, Math.round(x), Math.round(y));
+    ctx.fillText(text, Math.round(x), Math.round(y));
   }
 
   visibleVillages(v) {
@@ -275,45 +543,66 @@ export class Renderer {
     return list;
   }
 
-  drawGlobal(cam) {
-    const s = pxPerTile(cam) * CHUNK_SIZE;
-    const v = visibleTiles(cam, this.width, this.height);
-    for (let cy = Math.floor(v.y0 / CHUNK_SIZE); cy <= Math.floor(v.y1 / CHUNK_SIZE); cy++) {
-      for (let cx = Math.floor(v.x0 / CHUNK_SIZE); cx <= Math.floor(v.x1 / CHUNK_SIZE); cx++) {
-        const key = `${cx},${cy}`;
-        let biome = this.biomeCache.get(key);
-        if (!biome) {
-          biome = chunkBiome(this.world.seed, cx, cy);
-          if (this.biomeCache.size > 20000) this.biomeCache.clear();
-          this.biomeCache.set(key, biome);
-        }
-        const p = toScreen(cam, cx * CHUNK_SIZE, cy * CHUNK_SIZE, this.width, this.height);
-        this.ctx.fillStyle = BIOME_COLORS[biome];
-        this.ctx.fillRect(Math.floor(p.x), Math.floor(p.y), Math.ceil(s), Math.ceil(s));
-      }
+  // ---------- world map ----------
+
+  biome(cx, cy) {
+    const key = `${cx},${cy}`;
+    let biome = this.biomeCache.get(key);
+    if (!biome) {
+      biome = chunkBiome(this.world.seed, cx, cy);
+      if (this.biomeCache.size > 20000) this.biomeCache.clear();
+      this.biomeCache.set(key, biome);
     }
-    // Villages as little houses (shape instead of colour only)
-    for (const site of this.visibleVillages(v)) {
-      const p = toScreen(cam, site.x, site.y, this.width, this.height);
-      this.house(Math.round(p.x), Math.round(p.y));
+    return biome;
+  }
+
+  // Mountains and villages that can be seen in an area of chunks
+  itemsOnMap({ x0, y0, x1, y1 }) {
+    // Larger than their tile, and mountains keep away from villages
+    const near = { x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1 };
+    return mapItems((cx, cy) => this.biome(cx, cy), this.villagesOnMap(near, 3), near);
+  }
+
+  villagesOnMap(area, margin) {
+    return this.visibleVillages({
+      x0: (area.x0 - margin) * CHUNK_SIZE,
+      y0: (area.y0 - margin) * CHUNK_SIZE,
+      x1: (area.x1 + margin) * CHUNK_SIZE,
+      y1: (area.y1 + margin) * CHUNK_SIZE,
+    });
+  }
+
+  drawMap(cam) {
+    const v = this.view((cam.x / CHUNK_SIZE) * T, (cam.y / CHUNK_SIZE) * T);
+    this.drawBlocks(this.map, v);
+    for (const l of this.labelsOnMap(v)) {
+      const p = this.onScreen(l.x - v.x, l.y - v.y);
+      this.label(l.name, p.x, p.y);
     }
   }
 
-  house(x, y) {
-    const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.moveTo(x - 5, y);
-    ctx.lineTo(x, y - 5);
-    ctx.lineTo(x + 5, y);
-    ctx.lineTo(x + 4, y);
-    ctx.lineTo(x + 4, y + 5);
-    ctx.lineTo(x - 4, y + 5);
-    ctx.lineTo(x - 4, y);
-    ctx.closePath();
-    ctx.fillStyle = '#c4874f';
-    ctx.strokeStyle = '#2a1d14';
-    ctx.lineWidth = 1.5;
-    ctx.fill();
-    ctx.stroke();
+  // Names on the map that do not cover each other, positions in map pixels. Villages around the
+  // screen take part in the choice, so that it does not change while panning. Kept until the view
+  // reaches other chunks.
+  labelsOnMap(v) {
+    const area = {
+      x0: Math.floor(v.x / T),
+      y0: Math.floor(v.y / T),
+      x1: Math.floor((v.x + v.w) / T),
+      y1: Math.floor((v.y + v.h) / T),
+    };
+    this.ctx.font = '14px VT323, monospace';
+    const key = Object.values(area).join();
+    if (this.labels?.key !== key) {
+      const boxes = villageItems(this.villagesOnMap(area, 6)).map((i) => ({
+        name: i.name,
+        x: i.x + T,
+        y: i.y - 1,
+        w: this.ctx.measureText(i.name).width / 2 + 4,
+        h: 7,
+      }));
+      this.labels = { key, list: freeLabels(boxes) };
+    }
+    return this.labels.list;
   }
 }

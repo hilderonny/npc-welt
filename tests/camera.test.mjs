@@ -5,6 +5,7 @@ import {
   createCamera,
   freeCentreShift,
   pan,
+  pxPerTile,
   visibleTiles,
   zoom,
 } from '../app/js/render/camera.mjs';
@@ -16,6 +17,10 @@ test('three zoom levels, bounds are respected', () => {
   assert.equal(c.level, 0);
   c = zoom(zoom(zoom(c, 1), 1), 1);
   assert.equal(c.level, 2);
+});
+
+test('global level: a chunk is a map tile of 32 CSS pixels', () => {
+  assert.equal(pxPerTile(createCamera(0, 0, 2)) * 64, 32);
 });
 
 test('panning follows the finger', () => {
@@ -41,6 +46,9 @@ test('screen point → tile, and tapping a figure', async () => {
   assert.equal(pickFigure(figures, 5.3, 5.5).id, 'a');
   assert.equal(pickFigure(figures, 6.6, 5.5).id, 'b');
   assert.equal(pickFigure(figures, 9, 9), null);
+  // A signpost reaches half a tile into the tile above
+  assert.equal(pickFigure([{ id: 's', x: 5, y: 5 }], 5.5, 4.4), null);
+  assert.equal(pickFigure([{ id: 's', x: 5, y: 5, rise: 0.5 }], 5.5, 4.4).id, 's');
 });
 
 test('followed figure stands in the middle of the area the detail view leaves free', () => {
@@ -50,4 +58,6 @@ test('followed figure stands in the middle of the area the detail view leaves fr
   assert.deepEqual(freeCentreShift(cam, 800, below), { x: 0, y: 6.25 });
   const right = { offsetWidth: 480, offsetHeight: 792 };
   assert.deepEqual(freeCentreShift(cam, 800, right), { x: 7.5, y: 0 });
+  // Whole sprite pixels, so that the figure does not tremble against the ground
+  assert.equal((freeCentreShift(cam, 777, below).y * 16) % 1, 0);
 });

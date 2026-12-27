@@ -74,8 +74,8 @@ Proposed by Claude, adjustable (record deviations as `assumption`): cache sizes,
 `docs/architecture/graphics.md` (rewrite), `ui.md` (zoom table), `overview.md`, `testing.md`; `docs/glossary.md` (Kachelsatz, Übergangskachel); `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` and `npm run test:e2e` green
-- [ ] Village, beach village, detail view and map match the mockups (except the figures)
-- [ ] An existing save loads and continues
-- [ ] No gaps or flicker while panning, on phone and PC size
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` and `npm run test:e2e` green
+- [x] Village, beach village, detail view and map match the mockups (except the figures)
+- [x] An existing save loads and continues
+- [x] No gaps or flicker while panning, on phone and PC size
+- [x] Docs and `docs/status.md` updated in the same commit

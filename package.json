@@ -17,7 +17,8 @@
     "lint": "eslint . && prettier --check --log-level warn .",
     "format": "prettier --write .",
     "sw": "node scripts/gen-sw.mjs",
-    "fix": "npm run format && npm run sw",
+    "tiles": "node scripts/gen-tiles.mjs",
+    "fix": "npm run format && npm run tiles && npm run sw",
     "check": "npm run lint --silent && npm test --silent"
   },
   "devDependencies": {

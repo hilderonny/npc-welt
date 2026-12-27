@@ -58,6 +58,16 @@ body {
     inset 0 0 0 2px var(--shine),
     inset 0 0 0 4px var(--frame-light);
 }
+/* Tiles, one pixel per sprite pixel, enlarged below the world canvas; size and place: renderer.mjs */
+.scene {
+  position: fixed;
+  image-rendering: pixelated;
+}
+
+.scene[hidden] {
+  display: none;
+}
+
 .world {
   position: fixed;
   inset: 0;

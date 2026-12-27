@@ -10,7 +10,7 @@ function showSign(page) {
     const { sign } = vm.world.village(site.rx, site.ry);
     vm.halted = true; // nobody walks in front of the signpost
     vm.cam = { x: sign.x + 0.5, y: sign.y + 4.5, level: 0 };
-    const c = document.querySelector('canvas');
+    const c = document.querySelector('canvas.world');
     return { x: c.clientWidth / 2, y: c.clientHeight / 2 - 4 * 32, name: site.name, id: site.id };
   });
 }

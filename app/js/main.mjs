@@ -21,6 +21,7 @@ import { loadCurrent, saveCurrent } from './core/storage.mjs';
 
 const { createApp, markRaw } = Vue;
 
+const ANIMATION_MS = 100; // one animation step (renderer: water changes every 2, flowers every 4)
 const TAP_SLOP = 8; // CSS pixels: below this a touch counts as a tap
 
 async function loadJson(url) {
@@ -50,6 +51,7 @@ const App = {
     portrait: (el, { value, instance }) => instance.renderer.drawPortrait(el, value),
   },
   template: /*html*/ `
+    <canvas ref="scene" class="scene" aria-hidden="true"></canvas>
     <canvas ref="canvas" class="world" aria-label="Spielwelt"
       @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
     <div class="ui">
@@ -192,13 +194,14 @@ const App = {
   },
   async mounted() {
     try {
-      const [config, villages, npcOverrides, tiles, terrainImage, characterImage] =
+      const [config, villages, npcOverrides, tiles, tileset, tilesetImage, characterImage] =
         await Promise.all([
           loadJson('config/world.json'),
           loadJson('config/villages.json'),
           loadJson('config/npcs.json'),
           loadJson('assets/tiles.json'),
-          loadImage('assets/kenney/terrain.png'),
+          loadJson('assets/tileset.json'),
+          loadImage('assets/tileset.png'),
           loadImage('assets/kenney/characters.png'),
         ]);
       this.config = config;
@@ -214,7 +217,7 @@ const App = {
         });
       this.start(
         saved || createSave({ seed: config.seed }),
-        { terrainImage, characterImage, tiles },
+        { tileset, tilesetImage, characterImage, tiles },
         !saved,
       );
       window.addEventListener('resize', () => this.resize());
@@ -235,7 +238,9 @@ const App = {
       this.halted = false;
       this.error = '';
       this.world = markRaw(new World(save.seed, { villages: this.villages }));
-      this.renderer = markRaw(new Renderer(this.$refs.canvas, this.world, assets));
+      this.renderer = markRaw(
+        new Renderer(this.$refs.canvas, this.$refs.scene, this.world, assets),
+      );
       this.sim = markRaw(
         new Simulation(this.world, {
           saved: save,
@@ -257,6 +262,7 @@ const App = {
     loop() {
       if (this.looping) return;
       this.looping = true;
+      this.stillness = matchMedia('(prefers-reduced-motion: reduce)');
       let last = performance.now();
       let acc = 0;
       let sinceSave = 0;
@@ -306,12 +312,15 @@ const App = {
             this.dirty = true;
           }
         }
-        // Normal and chunk view every frame (movement), global only after changes
-        if (this.cam.level < 2 || this.dirty) {
+        // Normal and chunk view every frame (movement), global only after changes and for the sea
+        const step = this.stillness.matches ? 0 : Math.floor(now / ANIMATION_MS);
+        if (this.cam.level < 2 || this.dirty || step >> 1 !== this.drawnStep >> 1) {
           this.dirty = false;
+          this.drawnStep = step;
           this.renderer.draw(
             this.cam,
             figures.filter((f) => !f.inside),
+            step,
           );
         }
         requestAnimationFrame(frame);
@@ -429,7 +438,7 @@ const App = {
       const targets = (this.lastFigures || []).filter((f) => !f.inside);
       const site = this.world.villageAt(Math.floor(w.x), Math.floor(w.y));
       const village = site && this.world.village(site.rx, site.ry);
-      if (village) targets.push({ ...village.sign, village });
+      if (village) targets.push({ ...village.sign, rise: 0.5, village });
       const hit = pickFigure(targets, w.x, w.y);
       if (hit?.village) this.setSign(hit.village);
       else this.setFollow(hit ? hit.id : null);

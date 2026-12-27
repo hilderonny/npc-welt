@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { OBJECTS, GROUND, KEEP, isWalkable } from '../app/js/world/tiles.mjs';
 import {
   REGION_SIZE,
@@ -11,7 +10,6 @@ import {
 import { World } from '../app/js/world/world.mjs';
 
 const SEED = 20261204;
-const tiles = JSON.parse(readFileSync(new URL('../app/assets/tiles.json', import.meta.url)));
 
 function someVillages(seed, n) {
   const list = [];
@@ -22,10 +20,6 @@ function someVillages(seed, n) {
     }
   return list;
 }
-
-test('every tile id has a catalogue entry', () => {
-  for (const name of [...GROUND, ...OBJECTS.slice(1)]) assert.ok(tiles.terrain[name], name);
-});
 
 test('villages are deterministic, lie in their region and have stable ids', () => {
   const villages = someVillages(SEED, 6);

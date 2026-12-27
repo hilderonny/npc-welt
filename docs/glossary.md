@@ -7,6 +7,8 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Startwert | `seed` | – | number the whole world is generated from |
 | Schritt | `tick` | Schritt | simulation step of 250 ms |
 | Kachel | tile | – | 16×16 px cell of the world |
+| Kachelsatz | `tileset` | – | all drawn tiles, generated (0041) |
+| Übergangskachel | `quarterCase`, `autoLayer` | – | tile whose rim depends on its neighbours |
 | Chunk | chunk (`cx`, `cy`) | – | 64×64 tiles |
 | Region | region (`rx`, `ry`) | – | 3×3 chunks, at most one village |
 | Dorf | `village:rx:ry` | village name | |

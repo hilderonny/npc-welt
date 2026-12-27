@@ -6,7 +6,7 @@ import { startApp } from './helpers.mjs';
 function visibleNpc(page) {
   return page.evaluate(() => {
     const vm = document.querySelector('#app')._vnode.component.proxy;
-    const c = document.querySelector('canvas');
+    const c = document.querySelector('canvas.world');
     const s = 32;
     for (const f of vm.lastFigures || []) {
       if (f.inside) continue;
@@ -37,8 +37,11 @@ test('tapping an NPC: camera follows, tapping beside it releases it', async () =
       const vm = document.querySelector('#app')._vnode.component.proxy;
       const f = vm.lastFigures.find((n) => n.id === vm.follow);
       // with detail view: middle of the upper half of the screen
-      const shift = document.querySelector('canvas').clientHeight / 4 / 32;
-      return Math.abs(f.x + 0.5 - vm.cam.x) < 0.01 && Math.abs(f.y + 0.5 + shift - vm.cam.y) < 0.01;
+      const shift = document.querySelector('canvas.world').clientHeight / 4 / 32;
+      // (rounded to whole sprite pixels, 1/16 tile)
+      return (
+        Math.abs(f.x + 0.5 - vm.cam.x) < 0.01 && Math.abs(f.y + 0.5 + shift - vm.cam.y) <= 1 / 32
+      );
     });
     assert.ok(centered);
     // Detail view with name, needs and thoughts

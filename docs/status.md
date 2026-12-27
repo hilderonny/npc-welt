@@ -7,7 +7,7 @@ _Read at session start, updated at its end (`/close-session`). Current state onl
 |---|---|---|---|
 | M0–M4 | Foundation, villages, NPCs, observing, speaking | `plans/M4-speech.md` | done |
 | M5a | Memory | `plans/M5a-memory.md` | done |
-| M20a | World in new tile set (0041, 0042) | `plans/M20a-world-tiles.md` | planned |
+| M20a | World in new tile set (0041, 0042) | `plans/M20a-world-tiles.md` | done |
 | M20b | Walking figures | `plans/M20b-figures.md` | planned |
 | M13 | Food in the world (0038, 0040) | `plans/M13-food.md` | planned |
 | M14 | Hands and stores | – | idea |
@@ -29,4 +29,4 @@ _Read at session start, updated at its end (`/close-session`). Current state onl
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Next: implement M20a. Contents of M13–M19, M5b, M5c, M6: 0039. Unconfirmed: proposals in 0028 (M12).
+Next: implement M20b. Contents of M13–M19, M5b, M5c, M6: 0039. Unconfirmed: 0043, 0028 (M12).

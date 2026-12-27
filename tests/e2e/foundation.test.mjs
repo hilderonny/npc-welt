@@ -33,6 +33,47 @@ test('world is shown, zooming and panning work', async () => {
   }
 });
 
+test('all levels are drawn; with reduced motion two frames are equal', async () => {
+  const app = await startApp();
+  const { page } = app;
+  // Both canvases as text, 900 ms apart (water, flowers and smoke would have changed)
+  const pictures = async () => {
+    const list = [];
+    for (let i = 0; i < 2; i++) {
+      list.push(
+        await page.evaluate(() =>
+          ['.scene', '.world'].map((c) => document.querySelector(c).toDataURL()).join(),
+        ),
+      );
+      await page.waitForTimeout(900);
+    }
+    return list;
+  };
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#app')._vnode.component.proxy.lastFigures?.length,
+    );
+    await page.evaluate(() => {
+      document.querySelector('#app')._vnode.component.proxy.halted = true;
+    });
+    const [a, b] = await pictures();
+    assert.notEqual(a, b, 'nothing moves');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const seen = new Set();
+    for (let level = 0; level < 3; level++) {
+      await page.waitForTimeout(200);
+      const [first, second] = await pictures();
+      assert.equal(first, second, `level ${level} moves`);
+      seen.add(first);
+      if (level < 2) await page.click('button[aria-label="Weiter weg"]');
+    }
+    assert.equal(seen.size, 3);
+    assert.deepEqual(app.errors, []);
+  } finally {
+    await app.close();
+  }
+});
+
 test('save is exported and survives a reload', async () => {
   const app = await startApp();
   const { page } = app;

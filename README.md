@@ -2,7 +2,7 @@
 
 **Eine riesige Pixelwelt, deren Bewohner ihr eigenes Leben führen. Sie schauen zu.**
 
-![Dorfplatz von Haselfeld: Otto verabschiedet sich am Brunnen von Jonas](docs/images/titel.png)
+![Dorfplatz von Haselfeld: Magda klagt Emil am Brunnen ihren Hunger](docs/images/titel.png)
 
 ### ▶ [Im Browser starten](https://hilderonny.github.io/npc-welt/)
 
@@ -14,13 +14,13 @@ In den Dörfern leben Alma, Otto, Fanny und viele andere. Niemand steuert sie: S
 
 | Dorfleben beobachten | Gedanken lesen |
 |:---:|:---:|
-| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Jonas grüßt Fanny"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit zwei Reitern, unter dem Zustand stehen die Gedanken: Alma hört, wie Gerda sich vorstellt"> |
+| <img src="docs/images/dorf.png" width="300" alt="Dorfplatz mit Bewohnern, unten die Dialogleiste: Magda spricht mit Emil"> | <img src="docs/images/gedanken.png" width="300" alt="Detailansicht von Alma mit zwei Reitern, unter dem Zustand stehen die Gedanken"> |
 | Wer spricht, trägt eine Lautsprecherblase. Der Satz steht unten in der Dialogleiste. | Bedürfnisse, Charakter, Erinnerungen und jede Entscheidung im Klartext. |
 
 | Das Dorf von oben | Die ganze Welt |
 |:---:|:---:|
-| <img src="docs/images/uebersicht.png" width="300" alt="Chunkübersicht: Haselfeld im Wald, Bewohner als weiße Punkte"> | <img src="docs/images/welt.png" width="300" alt="Globale Ansicht mit Meeren, Wäldern, Wüsten, Bergen und vielen Dörfern"> |
-| Jeder weiße Punkt ist ein Bewohner. | Jedes Häuschen ist ein Dorf zum Besuchen. |
+| <img src="docs/images/uebersicht.png" width="300" alt="Chunkübersicht: Haselfeld im Wald, Bewohner als weiße Punkte"> | <img src="docs/images/welt.png" width="300" alt="Weltkarte mit Wäldern, Wiesen und vielen Dörfern mit Namen"> |
+| Jeder weiße Punkt ist ein Bewohner. | Jede Häusergruppe ist ein Dorf zum Besuchen. |
 
 ## Das gibt es zu entdecken
 
@@ -70,7 +70,7 @@ npm start          # http://127.0.0.1:8080
 
 | Befehl | Zweck |
 |---|---|
-| `npm run fix` | formatieren und Service Worker neu erzeugen (nach jeder Änderung in `app/`) |
+| `npm run fix` | formatieren, Kachelsatz und Service Worker neu erzeugen (nach jeder Änderung in `app/`) |
 | `npm run check` | Lint, Format, Logik- und Dokumentationstests; läuft vor jedem Commit und in der CI |
 | `npm run test:e2e` | Oberflächentests (Chromium über Playwright) |
 
@@ -83,5 +83,6 @@ Mehr dazu: [Spezifikation](docs/spec.md) (deutsch), [Entscheidungen](docs/decisi
 ## Lizenzen
 
 - Code: [0BSD](LICENSE)
-- Grafiken: *Roguelike Characters* und *Roguelike/RPG Pack* von [Kenney](https://kenney.nl), CC0. Danke, Kenney!
+- Welt: eigener Kachelsatz, gezeichnet vom Code in `scripts/tiles/`, 0BSD
+- Figuren: *Roguelike Characters* von [Kenney](https://kenney.nl), CC0. Danke, Kenney!
 - Schrift: [VT323](https://fonts.google.com/specimen/VT323) von Peter Hull, [SIL Open Font License 1.1](app/assets/fonts/LICENSE-vt323.txt)
