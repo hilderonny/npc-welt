@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-04
+- **Note:** the global level becomes a map of tiles (0042).
 
 ## Context
 The world is viewed at very different scales.

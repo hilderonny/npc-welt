@@ -64,7 +64,7 @@ Login, Server, Cloud-Sync, Mehrspieler, Sprachmodelle, Tag-/Nachtzyklus.
 - PWA auf GitHub Pages, offline nutzbar, keine Anmeldung, keine Fremdabhängigkeiten zur Laufzeit.
 - Vue 3 ohne Build-Schritt für die Bedienung, Canvas 2D für die Welt, Simulation als reine Logik.
 - Hauptsächlich genutzt auf PC-Bildschirmen im Querformat: Die Welt füllt den Bildschirm, der Infobereich sitzt links oben, die Detailansicht rechts. Tablets im Querformat genauso; im Hochformat und auf Smartphones bleibt die Bedienung eine zentrierte Spalte.
-- Grafik aus den Kenney-Sätzen (CC0), Bedienung im Pergament-Stil. Eigene Kacheln nur wenn nötig und im selben Stil.
+- Grafik aus einem eigenen Kachelsatz (16×16) im Stil der Abenteuerspiele auf dem Super Nintendo, ohne Grafiken aus anderen Spielen. Bedienung im Pergament-Stil.
 - Oberfläche, NPC-Dialoge und README deutsch, Bedientexte ohne Anrede; NPCs duzen sich.
 
 ## Ausbaustufen

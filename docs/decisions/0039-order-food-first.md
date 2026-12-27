@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-24
+- **Note:** M20a and M20b (graphics) come before M13 (0041).
 
 ## Context
 The owner wants 0038 as separate milestones of manageable size that build on each other. The cut and the order are Claude's proposal.

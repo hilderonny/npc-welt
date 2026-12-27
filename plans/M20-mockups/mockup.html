@@ -1,0 +1,1990 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" /><title>M20</title
+  ><style>
+    @font-face {
+      font-family: Pix;
+      src: url(/app/assets/fonts/vt323.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-size: 17px;
+      color: var(--ink);
+    }
+    canvas#w {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: var(--btn);
+      padding: 7px 14px;
+    }
+    .bar {
+      position: fixed;
+      left: 12px;
+      top: 12px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 9px 10px 9px 18px;
+      width: min(420px, calc(100vw - 24px));
+    }
+    .bar strong {
+      font-size: 1.25em;
+      font-weight: inherit;
+    }
+    .bar .info {
+      flex: 1;
+      color: var(--soft);
+    }
+    .zoom {
+      position: fixed;
+      right: 14px;
+      bottom: 18px;
+      display: grid;
+      gap: 10px;
+    }
+    .zoom button {
+      width: 48px;
+      height: 48px;
+      font-size: 26px;
+      padding: 0;
+      line-height: 1;
+      background: var(--paper);
+      box-shadow: var(--sh);
+    }
+    .zoom.raised {
+      bottom: calc(52vh + 14px);
+    }
+    .dialog {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 18px;
+      width: 470px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding: 12px 18px;
+    }
+    .dialog img {
+      width: 92px;
+      height: 74px;
+    }
+    .dialog b {
+      font-weight: inherit;
+      color: var(--soft);
+    }
+    .dialog p {
+      margin: 3px 0 0;
+      font-size: 1.2em;
+    }
+    .dialog img,
+    .head img {
+      background: var(--pbg);
+      border-radius: var(--ri);
+      object-fit: cover;
+    }
+    .detail {
+      position: fixed;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      height: 51vh;
+      padding: 14px 16px;
+      overflow: hidden;
+    }
+    .head {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .head img {
+      width: 84px;
+      height: 68px;
+    }
+    .head div {
+      flex: 1;
+      display: grid;
+      line-height: 1.2;
+    }
+    .head strong {
+      font-size: 1.45em;
+      font-weight: inherit;
+    }
+    .head span {
+      color: var(--soft);
+    }
+    .head em {
+      font-style: normal;
+      font-size: 0.95em;
+    }
+    .x {
+      align-self: start;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      font-size: 22px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .tabs .on {
+      background: var(--acc);
+      color: var(--onacc);
+    }
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .needs {
+      display: grid;
+      gap: 7px;
+    }
+    .needs li {
+      display: grid;
+      grid-template-columns: 104px 1fr 46px;
+      gap: 10px;
+      align-items: center;
+    }
+    .needs i {
+      height: 12px;
+      background: var(--trk);
+      border-radius: var(--rb);
+      overflow: hidden;
+      display: block;
+    }
+    .needs u {
+      display: block;
+      height: 100%;
+      background: var(--bar);
+      border-radius: var(--rb);
+    }
+    .needs b {
+      font-weight: inherit;
+      text-align: right;
+    }
+    h2 {
+      font-size: 1.1em;
+      font-weight: inherit;
+      margin: 12px 0 4px;
+    }
+    .log li {
+      margin: 2px 0;
+      color: var(--soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .lab {
+      position: fixed;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+    }
+    .bub {
+      position: fixed;
+      transform: translate(-50%, -100%);
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 28px;
+      background: var(--paper);
+      box-shadow: var(--sh);
+      border-radius: var(--ri);
+    }
+    .s-a {
+      --ink: #3b2536;
+      --soft: #8a5f56;
+      --paper: #fbe9c6;
+      --btn: #f0cf95;
+      --acc: #c65b45;
+      --onacc: #fff3d8;
+      --trk: #c9a070;
+      --bar: repeating-linear-gradient(90deg, #7fbf55 0 6px, #5a9c4a 6px 8px);
+      --pbg: #9fd0c4;
+      --ri: 0;
+      --rb: 0;
+      --sh: 0 0 0 2px #3b2536, 0 4px 0 2px #3b253677;
+      font-family: Pix;
+      font-size: 20px;
+    }
+    .s-a .panel {
+      background: #fbe9c6;
+      box-shadow:
+        0 0 0 2px #fff6df inset,
+        0 0 0 4px #dba765 inset,
+        0 -4px 0 #3b2536,
+        0 4px 0 #3b2536,
+        -4px 0 0 #3b2536,
+        4px 0 0 #3b2536,
+        0 10px 0 #2a1a3044;
+    }
+    .s-a .bar {
+      left: 16px;
+      top: 16px;
+      width: min(420px, calc(100vw - 32px));
+    }
+    .s-a .detail {
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+    }
+    .s-a button {
+      box-shadow:
+        0 0 0 2px #3b2536,
+        0 -3px 0 #cf9a58 inset;
+    }
+    .s-a .tabs .on {
+      box-shadow:
+        0 0 0 2px #3b2536,
+        0 -3px 0 #96392f inset;
+    }
+    .s-a .needs i {
+      box-shadow: 0 0 0 2px #3b2536;
+    }
+    .s-a .dialog img,
+    .s-a .head img {
+      image-rendering: pixelated;
+      box-shadow: 0 0 0 2px #3b2536;
+    }
+    .s-a .lab {
+      font-size: 14px;
+      color: #fff6df;
+      text-shadow:
+        1px 1px #3b2536,
+        -1px 1px #3b2536,
+        1px -1px #3b2536,
+        -1px -1px #3b2536,
+        0 2px #3b2536;
+    }
+  </style>
+  <script src="data.js"></script>
+  <body class="s-a">
+    <canvas id="w" style="image-rendering: pixelated"></canvas>
+    <script>
+      // Mockup for M20a and M20b: draws the tile set, then builds every scene only from its tiles.
+      // Z = data from draw.mjs (world, villages, figures, detail view)
+      const S = Z.S;
+      const H = (x, y = 0, k = 0) => {
+        let h =
+          Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(k | 0, 1274126177);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        h = Math.imul(h ^ (h >>> 16), 2246822519);
+        return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+      };
+      const vn = (x, y, k = 0) => {
+        const a = Math.floor(x),
+          b = Math.floor(y);
+        let u = x - a,
+          v = y - b;
+        u = u * u * (3 - 2 * u);
+        v = v * v * (3 - 2 * v);
+        return (
+          (H(a, b, k) * (1 - u) + H(a + 1, b, k) * u) * (1 - v) +
+          (H(a, b + 1, k) * (1 - u) + H(a + 1, b + 1, k) * u) * v
+        );
+      };
+      const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+      const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      const figs = Z.figs;
+      function ui(view, labels, bubble, portrait) {
+        const b = document.body,
+          add = (h) => {
+            const d = document.createElement('div');
+            d.innerHTML = h;
+            while (d.firstChild) b.appendChild(d.firstChild);
+          };
+        const name = view === 'map' ? 'Weltkarte' : S.name;
+        add(
+          `<header class="bar panel"><strong>NPC-Welt</strong><span class="info">${name}</span><button>Menü</button></header>`,
+        );
+        add(
+          `<div class="zoom ${view === 'detail' ? 'raised' : ''}"><button>+</button><button>−</button></div>`,
+        );
+        const used = [];
+        if (labels)
+          for (const l of labels)
+            if (
+              !used.some((u) => Math.abs(u.x - l.x) < 100 && Math.abs(u.y - l.y) < 58) &&
+              l.x > 40 &&
+              l.x < innerWidth - 40 &&
+              l.y > 95 &&
+              l.y < innerHeight - 10 &&
+              !(l.x > innerWidth - 110 && l.y > innerHeight - 150) &&
+              used.push(l)
+            )
+              add(`<span class="lab" style="left:${l.x}px;top:${l.y}px">${l.name}</span>`);
+        if (bubble)
+          add(
+            `<span class="bub" style="left:${bubble.x}px;top:${bubble.y}px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 10v4h3l5 4V6L7 10z" fill="currentColor"/><path d="M16 9q2 3 0 6M19 6.5q4 5.500 0 11"/></svg></span>`,
+          );
+        if (view === 'hero')
+          add(
+            `<section class="dialog panel"><img src="${portrait}"><div><b>${S.dlg.who}</b><p>${S.dlg.text}</p></div></section>`,
+          );
+        if (view === 'detail') {
+          const d = S.detail;
+          add(`<section class="detail panel"><div class="head"><img src="${portrait}"><div><strong>${d.name}</strong><span>${d.village}</span><em>${d.activity}</em></div><button class="x">×</button></div>
+ <div class="tabs"><button class="on">Zustand</button><button>Erinnerungen</button></div>
+ <ul class="needs">${d.needs.map((n) => `<li><span>${n.label}</span><i><u style="width:${Math.max(3, n.percent)}%"></u></i><b>${n.percent} %</b></li>`).join('')}</ul>
+ <h2>Gedanken</h2><ul class="log">${d.log
+   .slice(0, 5)
+   .map((l) => `<li>${l.text}</li>`)
+   .join('')}</ul></section>`);
+        }
+      }
+
+      const q = new URLSearchParams(location.search),
+        view = q.get('view') || 'hero',
+        Zm = +(q.get('z') || 2);
+      // ---------- palette (all colours of the tile set) ----------
+      const C = {
+        k: '#20182c',
+        g0: '#2b6a3c',
+        g1: '#3f8f40',
+        g2: '#5aad48',
+        g3: '#7fc754',
+        g4: '#a8dc6c',
+        d0: '#7c4f30',
+        d1: '#b07d46',
+        d2: '#d3a762',
+        d3: '#e8c681',
+        d4: '#f6e0a8',
+        a1: '#d2ad72',
+        a2: '#ecd198',
+        a3: '#f8e8bd',
+        s0: '#5c5468',
+        s1: '#8b8492',
+        s2: '#b6afb4',
+        s3: '#dad4cc',
+        s4: '#f4efe2',
+        w0: '#235a94',
+        w1: '#3480bc',
+        w2: '#52a8d8',
+        w3: '#9adcf0',
+        w4: '#f0fcff',
+        t0: '#4a2c24',
+        t1: '#7a4a2c',
+        t2: '#aa7040',
+        t3: '#d49c5c',
+        r0: '#6a2030',
+        r1: '#a63434',
+        r2: '#d2503c',
+        r3: '#f0855c',
+        b0: '#26345c',
+        b1: '#3c5c94',
+        b2: '#5a88bc',
+        b3: '#94c0dc',
+        o0: '#6c3c20',
+        o1: '#a8682c',
+        o2: '#d49640',
+        o3: '#f0c46c',
+        v0: '#48285c',
+        v1: '#744488',
+        v2: '#a068ac',
+        v3: '#cc9cd0',
+        p1: '#c8a878',
+        p2: '#ecd4a4',
+        p3: '#fcf0d0',
+        y1: '#e8a030',
+        y2: '#fcd860',
+        y3: '#fff4b0',
+        m1: '#e05070',
+        m2: '#f8a0b0',
+        f0: '#1c4a3c',
+        f1: '#2c7048',
+        f2: '#48984c',
+        f3: '#74c058',
+        e0: '#183c4c',
+        e1: '#285c60',
+        e2: '#3f8474',
+        e3: '#6cb08c',
+        u0: '#74301c',
+        u1: '#b85828',
+        u2: '#e08c38',
+        u3: '#f8c45c',
+      };
+      const RG = Object.fromEntries(Object.entries(C).map(([k, v]) => [k, hex(v)]));
+      // ---------- tile sheet ----------
+      const SW = 16 * 24,
+        sheet = document.createElement('canvas');
+      sheet.width = SW;
+      sheet.height = 16 * 40;
+      const sg = sheet.getContext('2d', { willReadFrequently: true });
+      sg.imageSmoothingEnabled = false;
+      const TL = {};
+      let px = 0,
+        py = 0,
+        rowH = 0;
+      function def(name, w, h, fn) {
+        if (px + w > 24) {
+          px = 0;
+          py += rowH;
+          rowH = 0;
+        }
+        const x0 = px * 16,
+          y0 = py * 16,
+          W = w * 16,
+          HH = h * 16;
+        const im = sg.createImageData(W, HH);
+        const p = (x, y, c) => {
+          x |= 0;
+          y |= 0;
+          if (!c || x < 0 || y < 0 || x >= W || y >= HH) return;
+          const o = (y * W + x) * 4,
+            r = RG[c] || c;
+          im.data[o] = r[0];
+          im.data[o + 1] = r[1];
+          im.data[o + 2] = r[2];
+          im.data[o + 3] = r[3] ?? 255;
+        };
+        p.r = (x, y, w, h, c) => {
+          for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p(x + i, y + j, c);
+        };
+        p.get = (x, y) => x >= 0 && y >= 0 && x < W && y < HH && im.data[(y * W + x) * 4 + 3] > 0;
+        p.W = W;
+        p.H = HH;
+        fn(p);
+        sg.putImageData(im, x0, y0);
+        TL[name] = { x: x0, y: y0, w: W, h: HH };
+        px += w;
+        rowH = Math.max(rowH, h);
+      }
+      const outline = (p, c = 'k') => {
+        const a = [];
+        for (let y = 0; y < p.H; y++)
+          for (let x = 0; x < p.W; x++)
+            if (
+              !p.get(x, y) &&
+              (p.get(x - 1, y) || p.get(x + 1, y) || p.get(x, y - 1) || p.get(x, y + 1))
+            )
+              a.push([x, y]);
+        a.forEach(([x, y]) => p(x, y, c));
+      };
+      const art = (p, rows, map, ox = 0, oy = 0) =>
+        rows.forEach((r, j) =>
+          [...r].forEach((ch, i) => ch !== '.' && p(ox + i, oy + j, map[ch] || ch)),
+        );
+      // grass: base + 3 tufts + flowers (2 frames)
+      const TUFT = ['..g...', 'g.g.g.', '.ggg..'].map((r) => r.replace(/g/g, 'l'));
+      const grass = (p) => p.r(0, 0, 16, 16, 'g2');
+      const tuft = (p, x, y) =>
+        art(p, ['l...l', '.l.l.', '.dld.', '..d..'], { l: 'g4', d: 'g1' }, x, y);
+      const blades = (p, x, y) => art(p, ['l.l', '.d.'], { l: 'g3', d: 'g1' }, x, y);
+      def('grass0', 1, 1, (p) => {
+        grass(p);
+        blades(p, 3, 4);
+        blades(p, 11, 12);
+      });
+      def('grass1', 1, 1, (p) => {
+        grass(p);
+        tuft(p, 2, 3);
+        blades(p, 11, 9);
+      });
+      def('grass2', 1, 1, (p) => {
+        grass(p);
+        tuft(p, 9, 8);
+        blades(p, 2, 12);
+        blades(p, 5, 2);
+      });
+      def('grass3', 1, 1, (p) => {
+        grass(p);
+        p.r(2, 5, 12, 7, 'g1');
+        p.r(3, 4, 9, 1, 'g1');
+        p.r(4, 12, 8, 1, 'g1');
+        tuft(p, 3, 5);
+        tuft(p, 8, 7);
+      });
+      for (let f = 0; f < 2; f++)
+        for (const [n, c, c2] of [
+          ['r', 'm1', 'm2'],
+          ['y', 'y1', 'y2'],
+          ['w', 's2', 's4'],
+        ])
+          def('flower_' + n + f, 1, 1, (p) => {
+            grass(p);
+            for (const [x, y] of [
+              [2, 2 + f],
+              [9, 8 - f],
+            ]) {
+              art(
+                p,
+                ['.ll..', 'lcwl.', 'lwcl.', '.ll..', '..g.g', '.ggg.'].map((r) => r),
+                { l: c2, w: 'y3', c: c, g: 'g0' },
+                x,
+                y,
+              );
+            }
+          });
+      // auto tiles: 5 cases (full, outer, horizontal, vertical, inner), each made of four 8x8 parts
+      const JAG = [0, 1, 1, 0, 0, 1, 2, 1];
+      function auto(name, inside, edge, frames = 1) {
+        for (let f = 0; f < frames; f++)
+          for (const cs of ['full', 'outer', 'hor', 'ver', 'inner'])
+            def(`${name}_${cs}${frames > 1 ? f : ''}`, 1, 1, (p) => {
+              for (let y = 0; y < 16; y++)
+                for (let x = 0; x < 16; x++) {
+                  const dx = Math.min(x, 15 - x),
+                    dy = Math.min(y, 15 - y);
+                  let d = 99,
+                    j = 0;
+                  const top = y < 8,
+                    left = x < 8;
+                  if (cs === 'outer') {
+                    d = dx < 7 && dy < 7 ? 7 - Math.hypot(6.5 - dx, 6.5 - dy) : Math.min(dx, dy);
+                    j = dx < 7 && dy < 7 ? 0 : dx < dy ? JAG[y & 7] : JAG[x & 7];
+                  } else if (cs === 'hor') {
+                    d = dy;
+                    j = JAG[x & 7];
+                  } else if (cs === 'ver') {
+                    d = dx;
+                    j = JAG[y & 7];
+                  } else if (cs === 'inner') {
+                    d = Math.hypot(dx, dy) - 0.6;
+                    j = 0;
+                  }
+                  const e = edge(Math.floor(d), j, top, left, cs, x, y, f);
+                  if (e === '') continue;
+                  p(x, y, e || inside(x, y, f));
+                }
+            });
+      }
+      const PEB = [
+        [3, 4],
+        [11, 2],
+        [7, 11],
+        [14, 9],
+      ];
+      const dirt = (x, y) => {
+        for (const [a, b] of PEB) {
+          if ((x === a && y === b) || (x === a + 1 && y === b)) return 'd4';
+          if ((x === a || x === a + 1) && y === b + 1) return 'd1';
+        }
+        return (x * 5 + y * 3) % 16 === 0 || (x * 3 + y * 7 + 5) % 23 === 0 ? 'd2' : 'd3';
+      };
+      auto('dirt', dirt, (d, j, top) =>
+        d < 1 + j
+          ? ''
+          : d === 1 + j
+            ? top
+              ? 'g0'
+              : 'g1'
+            : top && d <= 3 + j
+              ? d === 2 + j
+                ? 'd0'
+                : 'd1'
+              : d === 2 + j
+                ? 'd1'
+                : null,
+      );
+      const sand = (x, y) =>
+        (x + 2 * y) % 16 < 4 && y % 8 === 3
+          ? 'a1'
+          : (x + 2 * y) % 16 > 3 && (x + 2 * y) % 16 < 7 && y % 8 === 2
+            ? 'a3'
+            : 'a2';
+      auto('sand', sand, (d, j, top) =>
+        d < j ? '' : d === j ? 'g1' : d === 1 + j ? 'a1' : d === 2 + j && !top ? 'a3' : null,
+      );
+      const COB = [
+        [0, 0, 7, 5],
+        [8, 0, 7, 7],
+        [0, 6, 4, 9],
+        [5, 6, 2, 5],
+        [5, 8, 10, 7],
+        [8, 8, 7, 7],
+      ];
+      const cob = (x, y) => {
+        const ST = [
+          '0000000.11111111',
+          '0000000.11111111',
+          '0000000.11111111',
+          '0000000.11111111',
+          '0000000.11111111',
+          '........11111111',
+          '2222.333........',
+          '2222.333.4444444',
+          '2222.333.4444444',
+          '2222.333.4444444',
+          '2222.....4444444',
+          '2222.5555.444444',
+          '2222.5555.......',
+          '2222.5555.666666',
+          '2222.5555.666666',
+          '.........' + '.666666',
+        ];
+        const at = (a, b) => ST[(b + 16) & 15][(a + 16) & 15];
+        const s = at(x, y);
+        if (s === '.') return 's1';
+        const u = at(x, y - 1) !== s,
+          l = at(x - 1, y) !== s,
+          dn = at(x, y + 1) !== s,
+          r = at(x + 1, y) !== s;
+        if ((u && l) || (dn && r) || (u && r) || (dn && l)) return 's1';
+        if (u || l) return 's4';
+        if (dn || r) return 's2';
+        return '036'.includes(s) ? 's3' : s === '4' ? 'p2' : 's3';
+      };
+      auto('cobble', cob, (d, j, top, left, cs, x, y) => {
+        if (cs === 'inner') return d < 1 ? 's1' : null;
+        const al =
+          cs === 'ver' ? y : cs === 'hor' ? x : Math.min(x, 15 - x) < Math.min(y, 15 - y) ? y : x;
+        if (d < 0) return '';
+        if (d < 1) return 's0';
+        if (d < 4) return al % 8 === 7 ? 's0' : d === 1 ? 's4' : d === 2 ? 's3' : 's2';
+        if (d === 4) return 's0';
+        return null;
+      });
+      const WAV = [
+        ['..bb....', 'bb..bb..'],
+        ['...bb...', '.bb..bb.'],
+        ['....bb..', '..bb..bb'],
+        ['...bb...', '.bb..bb.'],
+      ];
+      const water = (x, y, f) => {
+        const a = (x + (y >= 8 ? 6 : 0) + f) & 7;
+        const yy = y & 7;
+        return yy === 2 && (a === 2 || a === 3)
+          ? 'w3'
+          : yy === 3 && (a === 0 || a === 1 || a === 4 || a === 5)
+            ? 'w2'
+            : yy === 6 && a < 2 && x > 8
+              ? 'w2'
+              : 'w1';
+      };
+      auto(
+        'water',
+        water,
+        (d, j, top, l, cs, x, y, f) => {
+          const o = f === 1 || f === 2 ? 1 : 0;
+          return d < 1 + j
+            ? ''
+            : d <= 1 + j + o
+              ? 'w4'
+              : d <= 2 + j + o
+                ? 'w3'
+                : d <= 4 + j + o
+                  ? 'w2'
+                  : null;
+        },
+        4,
+      );
+      def('field', 1, 1, (p) => {
+        for (let y = 0; y < 16; y++)
+          for (let x = 0; x < 16; x++) {
+            p(x, y, y % 8 === 0 ? 't0' : y % 8 < 3 ? 't2' : y % 8 < 6 ? 't1' : 't0');
+            if ((x * 7 + y * 5) % 19 === 0 && y % 8 < 6) p(x, y, 'd1');
+          }
+      });
+      def('wheat0', 1, 2, (p) => {
+        for (const [x, h] of [
+          [1, 20],
+          [5, 23],
+          [9, 21],
+          [13, 22],
+        ]) {
+          for (let j = 0; j < h - 8; j++) {
+            p(x, 31 - j - 1, j < 5 ? 'g0' : 'o1');
+            p(x + 1, 31 - j - 1, j < 5 ? 'g1' : 'o2');
+          }
+          for (let j = 0; j < 8; j++) {
+            p(x - 1, 32 - h + j, j % 2 ? 'y1' : 'o1');
+            p(x, 32 - h + j, 'y2');
+            p(x + 1, 32 - h + j, j % 3 ? 'y2' : 'y3');
+            p(x + 2, 32 - h + j, j % 2 ? 'o1' : 'y1');
+          }
+        }
+      });
+      def('wheat1', 1, 2, (p) => {
+        for (const [x, h] of [
+          [1, 20],
+          [5, 23],
+          [9, 21],
+          [13, 22],
+        ]) {
+          for (let j = 0; j < h - 8; j++) {
+            p(x, 31 - j - 1, j < 5 ? 'g0' : 'o1');
+            p(x + 1, 31 - j - 1, j < 5 ? 'g1' : 'o2');
+          }
+          for (let j = 0; j < 8; j++) {
+            const s = j < 5 ? 1 : 0;
+            p(x - 1 + s, 32 - h + j, j % 2 ? 'y1' : 'o1');
+            p(x + s, 32 - h + j, 'y2');
+            p(x + 1 + s, 32 - h + j, j % 3 ? 'y2' : 'y3');
+            p(x + 2 + s, 32 - h + j, j % 2 ? 'o1' : 'y1');
+          }
+        }
+      });
+      // trees 2x3 tiles
+      const TP = {
+        oak: ['g0', 'g1', 'g2', 'g4'],
+        oak2: ['f0', 'f1', 'f2', 'f3'],
+        autumn: ['u0', 'u1', 'u2', 'u3'],
+        round: ['f0', 'f1', 'f2', 'f3'],
+        pine: ['f0', 'f1', 'f2', 'f3'],
+        pine_dark: ['e0', 'e1', 'e2', 'e3'],
+      };
+      TP.oak = ['f0', 'g1', 'g3', 'g4'];
+      const trunk = (p, x, y, h) => {
+        for (let j = 0; j < h; j++) {
+          const w = j > h - 4 ? j - h + 4 : 0;
+          for (let i = -w; i < 8 + w; i++)
+            p(x + i, y + j, i <= -w || i >= 7 + w ? 'k' : i < 2 ? 't3' : i < 5 ? 't2' : 't1');
+        }
+        p.r(x - 2, y + h, 12, 1, 'k');
+      };
+      const crown = (p, r, berries) => {
+        // leaf clusters, light from top left
+        const cl = [
+          [16, 31, 8],
+          [8, 27, 7],
+          [24, 27, 7],
+          [5, 19, 6],
+          [27, 19, 6],
+          [16, 23, 10],
+          [9, 12, 7],
+          [23, 12, 7],
+          [16, 8, 7],
+          [13, 15, 8],
+        ];
+        const inn = (x, y) =>
+          cl.some(([a, b, c]) => (x - a + 0.5) ** 2 + (y - b + 0.5) ** 2 < c * c);
+        for (let y = 0; y < 40; y++) for (let x = 0; x < 32; x++) if (inn(x, y)) p(x, y, r[1]);
+        const lobes = [
+          [8, 29, 4],
+          [16, 33, 5],
+          [24, 29, 4],
+          [4, 20, 4],
+          [28, 20, 4],
+          [12, 24, 5],
+          [21, 25, 5],
+          [9, 17, 5],
+          [17, 18, 5],
+          [25, 14, 4],
+          [7, 11, 4],
+          [15, 10, 5],
+          [22, 8, 4],
+          [12, 5, 4],
+        ];
+        lobes.sort((a, b) => b[1] - a[1]);
+        for (const [a, b, c] of lobes) {
+          for (let y = -c - 1; y <= c + 1; y++)
+            for (let x = -c - 1; x <= c + 1; x++) {
+              const d = x * x + y * y * 1.25;
+              if (!inn(a + x, b + y)) continue;
+              if (d <= c * c) {
+                const l = -x * 0.7 - y;
+                const dark = a + b * 1.3 > 46;
+                let k = l > c * 0.55 ? (dark ? 2 : 3) : l > -c * 0.35 ? 2 : 1;
+                if (dark && l < c * 0.1) k = 1;
+                if (k === 3 && (x + y) % 3 === 0) k = 2;
+                p(a + x, b + y, r[k]);
+              } else if (d <= (c + 1.1) ** 2 && y > 0) p(a + x, b + y, r[0]);
+            }
+        }
+        if (berries)
+          for (const [x, y] of [
+            [9, 16],
+            [20, 12],
+            [14, 26],
+            [24, 23],
+            [6, 24],
+            [16, 6],
+          ]) {
+            p.r(x, y, 2, 2, 'm1');
+            p(x, y, 'm2');
+            p(x, y + 2, r[0]);
+            p(x + 1, y + 2, r[0]);
+          }
+        outline(p);
+      };
+      const tdef = (n, fn) => def('tree_' + n, 2, 3, fn);
+      tdef('oak', (p) => {
+        trunk(p, 12, 36, 10);
+        crown(p, TP.oak);
+      });
+      tdef('round', (p) => {
+        trunk(p, 12, 36, 10);
+        crown(p, TP.round, true);
+      });
+      tdef('autumn', (p) => {
+        trunk(p, 12, 36, 10);
+        crown(p, TP.autumn);
+      });
+      for (const n of ['pine', 'pine_dark'])
+        tdef(n, (p) => {
+          const r = TP[n];
+          trunk(p, 12, 38, 8);
+          for (let t = 3; t >= 0; t--) {
+            const y0 = 1 + t * 9,
+              h = 16,
+              wm = 6 + t * 3;
+            for (let j = 0; j < h; j++) {
+              const w = Math.min(wm, 1 + (j * wm) / (h - 3));
+              for (let i = -Math.ceil(w); i < Math.ceil(w); i++) {
+                const z = (i + 40 + t * 2) % 5;
+                const cut =
+                  (j > h - 4 && (z === 0 || (z === 4 && j > h - 3))) || (j === h - 1 && z !== 2);
+                if (cut) continue;
+                const u = i / w;
+                let k = u < -0.25 ? 3 : u < 0.35 ? 2 : 1;
+                if ((i + j * 2 + 60) % 7 < 2) k = Math.max(1, k - 1);
+                if (j > h - 5 && (z === 1 || z === 4)) k = Math.max(0, k - 1);
+                if (j < 4 && t) k = Math.min(k, 1);
+                p(16 + i, y0 + j, r[k]);
+              }
+            }
+          }
+          outline(p);
+        });
+      def('stone', 1, 1, (p) => {
+        for (let y = 4; y < 14; y++)
+          for (let x = 2; x < 14; x++)
+            if (((x - 7.5) / 6) ** 2 + ((y - 9) / 5) ** 2 <= 1)
+              p(x, y, x + y < 13 ? 's4' : x + y < 18 ? 's3' : y > 11 ? 's1' : 's2');
+        outline(p, 's0');
+      });
+      // houses: roof 3x3 per colour, walls 2 rows
+      const RF = { red: 'r', blue: 'b', gold: 'o', plum: 'v' };
+      for (const [n, q0] of Object.entries(RF)) {
+        const K = (i) => q0 + i;
+        for (const row of ['t', 'm', 'b'])
+          for (const col of ['l', 'c', 'r'])
+            def(`roof_${n}_${row}${col}`, 1, 1, (p) => {
+              for (let y = 0; y < 16; y++)
+                for (let x = 0; x < 16; x++) {
+                  const s = ((y >> 3) % 2) * 4,
+                    a = (x + s) & 7,
+                    b = y & 7;
+                  let c =
+                    b === 7
+                      ? 0
+                      : b === 6
+                        ? a === 0 || a === 7
+                          ? 0
+                          : 1
+                        : a === 7
+                          ? 0
+                          : b === 0
+                            ? 1
+                            : a < 3 && b < 4
+                              ? 3
+                              : 2;
+                  if (row === 'b') c = c === 3 ? 2 : c;
+                  if (col === 'r' && x > 8 && c === 3) c = 2;
+                  let k = K(c);
+                  if (row === 't') {
+                    if (y < 2) k = null;
+                    else if (y === 2) k = 'k';
+                    else if (y < 6) k = x % 8 === 7 ? K(0) : y === 3 ? K(3) : y === 5 ? K(1) : K(2);
+                    else if (y === 6) k = K(0);
+                  }
+                  if (row === 'b') {
+                    if (y === 13) k = K(0);
+                    if (y === 14) k = 'k';
+                    if (y === 15) k = '@';
+                  }
+                  if (k && k !== '@' && col === 'l') {
+                    if (x === 0) k = 'k';
+                    else if (x < 4) k = x === 1 ? 't3' : x === 2 ? 't2' : 't0';
+                  }
+                  if (k && k !== '@' && col === 'r') {
+                    if (x === 15) k = 'k';
+                    else if (x > 11) k = x === 12 ? 't0' : x === 13 ? 't2' : 't1';
+                  }
+                  if (k === '@') k = null;
+                  if (k) p(x, y, k);
+                }
+            });
+        def(`dormer_${n}`, 2, 2, (p) => {
+          for (let y = 0; y < 30; y++)
+            for (let x = 0; x < 32; x++) {
+              const u = Math.abs(x - 15.5),
+                ry = u * 0.8 + 3;
+              if (y >= ry && y < ry + 5 && u < 15)
+                p(x, y, y < ry + 1 ? 'k' : y < ry + 2 ? K(3) : y < ry + 4 ? K(2) : K(0));
+              else if (y >= ry + 5 && u < 11 && y < 28) p(x, y, u > 9.5 ? 't1' : 'p2');
+            }
+          for (let x = 5; x < 27; x++) {
+            p(x, 27, 't1');
+            p(x, 28, 'k');
+          }
+          for (let y = 13; y < 27; y++) {
+            p(4, y + 1, 'k');
+            p(27, y + 1, 'k');
+          }
+          p.r(11, 15, 10, 10, 't0');
+          p.r(12, 16, 8, 8, 'y2');
+          p.r(12, 16, 3, 3, 'y3');
+          p.r(17, 21, 3, 3, 'y1');
+          p.r(15, 16, 2, 8, 't1');
+          p.r(12, 19, 8, 1, 't1');
+        });
+      }
+      const WL = { beige: ['p1', 'p2', 'p3'], grey: ['s1', 's2', 's3'], wood: ['t1', 't2', 't3'] };
+      for (const [n, w] of Object.entries(WL)) {
+        const base = (p, row, col) => {
+          for (let y = 0; y < 16; y++)
+            for (let x = 0; x < 16; x++) {
+              let c;
+              if (n === 'wood')
+                c =
+                  (y & 7) === 7
+                    ? 't0'
+                    : (y & 7) === 0
+                      ? w[2]
+                      : (x * 5 + (y >> 3) * 7) % 16 === 0
+                        ? w[0]
+                        : w[1];
+              else
+                c =
+                  (x * 7 + y * 3) % 29 === 0
+                    ? w[0]
+                    : (x * 5 + y * 11) % 31 === 0
+                      ? w[2]
+                      : n === 'grey'
+                        ? w[2]
+                        : w[1];
+              if (row === 0) {
+                if (y < 3) c = n === 'wood' ? 't0' : w[0];
+                if (y === 0) c = 'k';
+              } else {
+                if (y === 9) c = 's0';
+                if (y > 9) {
+                  const a = (x + (y > 12 ? 4 : 0)) & 7;
+                  c = a === 7 || y === 12 ? 's0' : a === 0 || y === 10 || y === 13 ? 's3' : 's2';
+                }
+                if (y === 15) c = 'k';
+              }
+              if (n !== 'wood' && row === 0 && (y === 12 || y === 13 || y === 14))
+                c = y === 12 ? 't3' : y === 13 ? 't2' : 't0';
+              p(x, y, c);
+            }
+          const post = (x) => {
+            for (let y = 1; y < (row ? 9 : 16); y++) {
+              p(x, y, 't3');
+              p(x + 1, y, 't2');
+              p(x + 2, y, 't2');
+              p(x + 3, y, 't0');
+            }
+          };
+          if (col === 'l') {
+            post(1);
+            for (let y = 0; y < 16; y++) {
+              p(0, y, 'k');
+            }
+          }
+          if (col === 'r') {
+            post(11);
+            for (let y = 0; y < 16; y++) p(15, y, 'k');
+          }
+        };
+        for (const row of [0, 1])
+          for (const col of ['l', 'c', 'r'])
+            def(`wall_${n}_${row}${col}`, 1, 1, (p) => base(p, row, col));
+      }
+      def('window', 1, 1, (p) => {
+        p.r(1, 1, 14, 13, 'k');
+        p.r(2, 2, 12, 10, 't3');
+        p.r(3, 3, 10, 8, 't0');
+        p.r(4, 3, 8, 8, 'y2');
+        p.r(4, 3, 3, 3, 'y3');
+        p.r(9, 8, 3, 3, 'y1');
+        p.r(7, 3, 2, 8, 't2');
+        p.r(4, 6, 8, 1, 't2');
+        p.r(1, 11, 14, 3, 't1');
+        p.r(1, 11, 14, 1, 't3');
+        for (const [x, c] of [
+          [2, 'm1'],
+          [5, 'y2'],
+          [8, 'm1'],
+          [11, 's4'],
+        ]) {
+          p.r(x, 9, 2, 2, c);
+          p(x + 1, 10, 'g1');
+          p(x + 2, 10, 'g3');
+        }
+        p.r(1, 14, 14, 1, 'k');
+      });
+      def('door', 1, 2, (p) => {
+        for (let y = 4; y < 32; y++)
+          for (let x = 0; x < 16; x++) {
+            const u = Math.abs(x - 7.5);
+            const arch = y < 11 && u * u * 1.0 + (y - 11.5) ** 2 > 58;
+            if (arch) continue;
+            const in2 = y < 12 ? u * u + (y - 12) ** 2 < 34 : u < 6;
+            const e = y < 11 ? u * u + (y - 11.5) ** 2 > 46 : u > 7;
+            p(
+              x,
+              y,
+              e
+                ? 'k'
+                : in2
+                  ? x % 4 === 3
+                    ? 't0'
+                    : x % 4 === 0
+                      ? 't3'
+                      : 't2'
+                  : ((x + y) >> 1) % 3 === 0
+                    ? 's1'
+                    : 's3',
+            );
+          }
+        p.r(2, 16, 12, 1, 's0');
+        p.r(2, 25, 12, 1, 's0');
+        p(11, 21, 'y2');
+        p(11, 22, 'y1');
+        p.r(1, 29, 14, 2, 's3');
+        p.r(1, 31, 14, 1, 'k');
+        p.r(1, 30, 14, 1, 's2');
+      });
+      def('chimney', 1, 2, (p) => {
+        p.r(3, 4, 10, 26, 'k');
+        p.r(4, 8, 8, 21, 's1');
+        for (let y = 8; y < 29; y++)
+          for (let x = 4; x < 12; x++) {
+            const a = (x + ((y >> 2) & 1) * 3) % 6;
+            p(x, y, y % 4 === 3 || a === 5 ? 's0' : x < 6 ? 's3' : x < 10 ? 's2' : 's1');
+          }
+        p.r(2, 3, 12, 5, 'k');
+        p.r(3, 4, 10, 3, 's3');
+        p.r(3, 4, 10, 1, 's4');
+        p.r(5, 3, 6, 1, 's0');
+      });
+      const wellRows = (f, y0, h) => (p) => {
+        const px = new Map(),
+          q = (x, y, c) => {
+            x |= 0;
+            y |= 0;
+            if (c && x >= 0 && y >= 0 && x < 48 && y < 64) px.set(y * 48 + x, c);
+          };
+        q.r = (x, y, w, hh, c) => {
+          for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) q(x + i, y + j, c);
+        };
+        q.get = (x, y) => x >= 0 && x < 48 && px.has(y * 48 + x);
+        q.W = 48;
+        q.H = 64;
+        wellD(q, f);
+        for (const [k, c] of px) {
+          const y = Math.floor(k / 48) - y0 * 16;
+          if (y >= 0 && y < h * 16) p(k % 48, y, c);
+        }
+      };
+      // only the water row is animated: 9 fixed tiles + 4 x 3 water tiles
+      def('well_top', 3, 2, wellRows(0, 0, 2));
+      for (let f = 0; f < 4; f++) def('well_water' + f, 3, 1, wellRows(f, 2, 1));
+      def('well_bottom', 3, 1, wellRows(0, 3, 1));
+      function wellD(p, f) {
+        const cx = 23.5,
+          cy = 42;
+        for (let y = 26; y < 64; y++)
+          for (let x = 0; x < 48; x++) {
+            const u = (x - cx) / 22,
+              d = u * u + ((y - cy) / 11) ** 2,
+              dl = u * u + ((y - cy - 9) / 11) ** 2;
+            if (!(d <= 1 || (dl <= 1 && y > cy) || (Math.abs(u) <= 1 && y >= cy && y < cy + 9)))
+              continue;
+            const inn = ((x - cx) / 17) ** 2 + ((y - cy + 0.5) / 7.5) ** 2;
+            if (inn <= 1) {
+              p(x, y, y < cy - 4 ? 'w0' : water(x, y, f) === 'w1' ? 'w1' : water(x, y, f));
+            } else if (d <= 1) {
+              const a = Math.floor((Math.atan2((y - cy) / 11, u) / 6.2832 + 1) * 20 * 4);
+              p(x, y, inn < 1.16 ? 's0' : a % 4 === 0 ? 's1' : y < cy ? 's3' : 's4');
+            } else {
+              const yy = y - cy - 11 * Math.sqrt(Math.max(0, 1 - u * u));
+              const r = Math.floor(yy / 4.5);
+              const a = (x + r * 5 + 40) % 10;
+              p(
+                x,
+                y,
+                yy < 1
+                  ? 's0'
+                  : Math.floor(yy) % 5 === 4 || a === 0
+                    ? 's0'
+                    : u < -0.4
+                      ? 's3'
+                      : u < 0.45
+                        ? 's2'
+                        : 's1',
+              );
+            }
+          }
+        for (const x of [3, 41]) {
+          p.r(x, 14, 4, 30, 't2');
+          p.r(x, 14, 1, 30, 't3');
+          p.r(x + 3, 14, 1, 30, 't0');
+          p.r(x - 1, 14, 1, 30, 'k');
+          p.r(x + 4, 14, 1, 30, 'k');
+        }
+        p.r(7, 22, 34, 1, 'k');
+        p.r(7, 23, 34, 2, 't2');
+        p.r(7, 25, 34, 1, 'k');
+        for (let y = 26; y < 34; y++) p(23, y, y % 2 ? 'd4' : 'd2');
+        p.r(19, 33, 10, 8, 'k');
+        p.r(20, 34, 8, 6, 't2');
+        p.r(20, 34, 2, 6, 't3');
+        p.r(20, 36, 8, 1, 's1');
+        for (let y = 1; y < 19; y++) {
+          const w = 17 + Math.min(y, 12) * 0.55;
+          for (let x = 0; x < 48; x++) {
+            const u = Math.abs(x - cx);
+            if (u > w) continue;
+            const a = (x + ((y >> 2) & 1) * 4) & 7,
+              b = (y - 1) & 3;
+            let c =
+              y === 1 || y === 18 || u > w - 1
+                ? 'k'
+                : y < 4
+                  ? 'r3'
+                  : b === 3
+                    ? 'r0'
+                    : a === 7
+                      ? 'r0'
+                      : a < 3 && b < 2
+                        ? 'r3'
+                        : x > 34
+                          ? 'r1'
+                          : 'r2';
+            p(x, y, c);
+          }
+        }
+        outline(p);
+      }
+      def('sign', 1, 2, (p) => {
+        p.r(6, 18, 4, 13, 't2');
+        p.r(6, 18, 1, 13, 't3');
+        p.r(9, 18, 1, 13, 't0');
+        p.r(1, 9, 14, 10, 't2');
+        p.r(1, 9, 14, 1, 't3');
+        p.r(1, 18, 14, 1, 't0');
+        p.r(3, 12, 10, 1, 't0');
+        p.r(3, 15, 7, 1, 't0');
+        outline(p);
+      });
+      def('shadow_tree', 2, 1, (p) => {
+        for (let y = 0; y < 16; y++)
+          for (let x = 0; x < 32; x++)
+            if (((x - 16) / 15.5) ** 2 + ((y - 8) / 6) ** 2 < 1) p(x, y, [20, 40, 50, 90]);
+      });
+      def('shadow_fig', 1, 1, (p) => {
+        for (let y = 0; y < 16; y++)
+          for (let x = 0; x < 16; x++)
+            if (((x - 7.5) / 6.6) ** 2 + ((y - 12) / 2.8) ** 2 < 1) p(x, y, [20, 40, 50, 100]);
+      });
+      def('shadow_side', 1, 1, (p) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) p(x, y, [20, 40, 50, 90]);
+      });
+      def('shadow_side_t', 1, 1, (p) => {
+        for (let y = 0; y < 16; y++)
+          for (let x = 0; x < 8; x++) if (y > x + 4) p(x, y, [20, 40, 50, 90]);
+      });
+      def('shadow_under', 1, 1, (p) => {
+        for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) p(x, y, [20, 40, 50, 90]);
+      });
+      for (let i = 0; i < 3; i++)
+        def('smoke' + i, 1, 1, (p) => {
+          const r = [3, 4.5, 6][i];
+          for (let y = 0; y < 16; y++)
+            for (let x = 0; x < 16; x++) {
+              const d = Math.hypot(x - 7.5, y - 7.5);
+              if (d < r) p(x, y, x + y < 13 ? 's4' : d > r - 1.2 ? 's2' : 's3');
+            }
+        });
+      def('ring', 2, 1, (p) => {
+        for (let y = 0; y < 16; y++)
+          for (let x = 0; x < 32; x++) {
+            const d = Math.hypot((x - 15.5) / 10.5, (y - 9) / 5);
+            if (d < 1.1 && d > 0.98) p(x, y, 'k');
+            else if (d <= 0.98 && d > 0.8) p(x, y, 's4');
+          }
+      });
+      // overworld tiles (one tile = one chunk)
+      def('m_grass0', 1, 1, (p) => {
+        grass(p);
+        blades(p, 4, 5);
+        blades(p, 11, 11);
+      });
+      def('m_grass1', 1, 1, (p) => {
+        grass(p);
+        for (const [x, y] of [
+          [2, 7],
+          [9, 2],
+        ]) {
+          for (let j = 0; j < 6; j++)
+            for (let i = 0; i < 6; i++)
+              if ((i - 2.5) ** 2 + (j - 2.5) ** 2 < 8)
+                p(x + i, y + j, i + j < 4 ? 'g4' : i + j < 7 ? 'g3' : 'g1');
+          p(x + 2, y + 6, 't0');
+          p(x + 3, y + 6, 't0');
+        }
+      });
+      def('m_desert0', 1, 1, (p) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) p(x, y, sand(x, y));
+      });
+      for (const e of ['', 'e'])
+        def('m_forest' + e, 1, 1, (p) => {
+          if (!e) p.r(0, 0, 16, 16, 'f0');
+          for (const [a, b] of e
+            ? [
+                [4, 1],
+                [12, 1],
+                [4, 8],
+                [12, 8],
+              ]
+            : [
+                [4, 1],
+                [12, 1],
+                [0, 9],
+                [8, 9],
+                [16, 9],
+              ]) {
+            for (let j = 0; j < 9; j++) {
+              const w = 1 + j * 0.45;
+              for (let i = -4; i < 4; i++)
+                if (Math.abs(i + 0.5) < w)
+                  p(
+                    a + i,
+                    b + j - 1,
+                    j > 7 ? (e ? null : 'f0') : i < -1 || j < 2 ? 'f3' : i < 1 ? 'f2' : 'f1',
+                  );
+            }
+          }
+        });
+      for (const e of ['', 'e'])
+        def('m_forest1' + e, 1, 1, (p) => {
+          if (!e) p.r(0, 0, 16, 16, 'f0');
+          for (const [a, b] of e
+            ? [
+                [4, 4],
+                [12, 4],
+                [4, 11],
+                [12, 11],
+              ]
+            : [
+                [4, 4],
+                [12, 4],
+                [0, 12],
+                [8, 12],
+                [16, 12],
+              ])
+            for (let y = -4; y < 4; y++)
+              for (let x = -4; x < 4; x++) {
+                const d = (x + 0.5) ** 2 + (y + 0.5) ** 2;
+                if (d < 15) p(a + x, b + y, x + y < -3 ? 'f3' : x + y < 1 ? 'f2' : 'f1');
+              }
+        });
+      const mount = (p, x0, y0, h) => {
+        for (let j = 0; j < h; j++) {
+          const w = j * 0.78 + 1,
+            rg = [0, 1, 0, -1, -1, 0, 1, 2, 1, 0, 1, 2, 2, 1, 0, 1, 2, 3, 2, 1][j % 20];
+          for (let i = -Math.ceil(w); i <= w; i++) {
+            if (Math.abs(i) > w) continue;
+            const l = i < rg,
+              sn = j < h * 0.32 + (i & 1 ? 2 : 0);
+            const e = Math.abs(i) > w - 1;
+            p(
+              x0 + i,
+              y0 + j,
+              e
+                ? 'k'
+                : sn
+                  ? l
+                    ? 'w4'
+                    : 'b3'
+                  : l
+                    ? (i * 3 + j * 2) % 7 === 0
+                      ? 's3'
+                      : 's2'
+                    : (i * 3 + j * 2 + 40) % 7 === 0
+                      ? 's0'
+                      : 's1',
+            );
+          }
+        }
+      };
+      def('m_mount1', 2, 2, (p) => {
+        mount(p, 16, 6, 17);
+        mount(p, 10, 15, 12);
+        mount(p, 23, 18, 10);
+      });
+      def('m_village', 2, 2, (p) => {
+        const h = (x, y, r) => {
+          p.r(x, y + 6, 10, 7, 'k');
+          p.r(x + 1, y + 6, 8, 6, 'p2');
+          p.r(x + 1, y + 6, 8, 1, 'p1');
+          p.r(x + 4, y + 8, 3, 4, 't1');
+          for (let j = 0; j < 7; j++)
+            for (let i = -j; i <= j + 1; i++)
+              p(
+                x + 4 + i,
+                y + j,
+                i === -j || i === j + 1 || j === 6 ? 'k' : i < 1 ? r + '3' : r + '2',
+              );
+        };
+        h(2, 3, 'r');
+        h(17, 1, 'b');
+        h(9, 14, 'o');
+      });
+      // ---------- figures: 16x24, four directions, three steps, layers by palette ----------
+      const HEAD = {
+        down: [
+          '................',
+          '.....oooooo.....',
+          '...oohhhhhhoo...',
+          '..ohhiihhhhhho..',
+          '..ohiihhhhhhho..',
+          '.ohhihhhhhhhhHo.',
+          '.ohhhhhhhhhhhHo.',
+          '.ohhshhssshhsHo.',
+          '.ohsssssssssSHo.',
+          '.osssesssesssSo.',
+          '.osssesssesssSo.',
+          '..ocsssssssco...',
+          '...oSsmmssSo....',
+        ],
+        up: [
+          '................',
+          '.....oooooo.....',
+          '...oohhhhhhoo...',
+          '..ohhiihhhhhho..',
+          '..ohiihhhhhhho..',
+          '.ohhihhhhhhhhHo.',
+          '.ohhhhhhhhhhhHo.',
+          '.ohhhhhhhhhhhHo.',
+          '.ohhhhhhhhhhHHo.',
+          '.osHhhhhhhhHHso.',
+          '.osHhhhhhhhHHSo.',
+          '..oSHHhhhHHHSo..',
+          '...oSHHHHHHSo...',
+        ],
+        side: [
+          '................',
+          '.....oooooo.....',
+          '...oohhhhhhoo...',
+          '..ohhiihhhhhho..',
+          '..ohiihhhhhhho..',
+          '.ohhihhhhhhhhho.',
+          '.ohhhhhhhhhshho.',
+          '.oHhhhhhhsssso..',
+          '.oHhhhsshssssso.',
+          '.oHHhsSshssesso.',
+          '.oHHhssssssesso.',
+          '..oHHssssscsso..',
+          '...ooSssssmSo...',
+        ],
+      };
+      HEAD.down[11] = '..oSsssssssSo...'.length === 16 ? '..ocssssssscSo..' : '';
+      HEAD.down[12] = '...oSssmmsSSo...';
+      const BODY = {
+        down: [
+          [
+            '....oottttoo....',
+            '..ootttttttToo..',
+            '.ottttttttttTTo.',
+            '.ottottttttoTTo.',
+            '.ossobbbbbboSSo.',
+            '..ooottttttToo..',
+            '...ottttttTTo...',
+            '...olllooLLLo...',
+            '...offfooffFo...',
+            '...offfooffFo...',
+            '....ooo..ooo....',
+          ],
+          [
+            '....oottttoo....',
+            '..ootttttttToo..',
+            '.ottttttttttTTo.',
+            '.ottottttttoTTo.',
+            '.ossobbbbbboSSo.',
+            '..ooottttttTo...',
+            '...ottttttTTo...',
+            '...olllooLLLo...',
+            '...offfooffFo...',
+            '...offfo.ooo....',
+            '....ooo.........',
+          ],
+        ],
+        up: [
+          [
+            '....oottttoo....',
+            '..ootttttttToo..',
+            '.ottttttttttTTo.',
+            '.ottottttttoTTo.',
+            '.ossobbbbbboSSo.',
+            '..ooottttttToo..',
+            '...ottttttTTo...',
+            '...olllooLLLo...',
+            '...offfooffFo...',
+            '...offfooffFo...',
+            '....ooo..ooo....',
+          ],
+          [
+            '....oottttoo....',
+            '..ootttttttToo..',
+            '.ottttttttttTTo.',
+            '.ottottttttoTTo.',
+            '.ossobbbbbboSSo.',
+            '..ooottttttToo..',
+            '...ottttttTTo...',
+            '...olllooLLLo...',
+            '...offfooffFo...',
+            '...offfo.ooo....',
+            '....ooo.........',
+          ],
+        ],
+        side: [
+          [
+            '.....ootttoo....',
+            '....otttttTTo...',
+            '....ottoottTo...',
+            '....ottottoTo...',
+            '....obbottobo...',
+            '....otttossoo...',
+            '....ottttooTo...',
+            '.....olllLLo....',
+            '.....offffFo....',
+            '.....offfffo....',
+            '......ooooo.....',
+          ],
+          [
+            '.....ootttoo....',
+            '....otttttTTo...',
+            '...otttottTTo...',
+            '..osottottTTo...',
+            '..osoobbbbbbo...',
+            '...oottttttTo...',
+            '....ottttttTo...',
+            '...olllooLLLo...',
+            '..offfo..offFo..',
+            '..offo...offffo.',
+            '...oo.....oooo..',
+          ],
+        ],
+      };
+      const dk = (c, t) => mix(c, [40, 24, 60], t),
+        lt = (c, t) => mix(c, [255, 246, 210], t);
+      const sheets = new Map();
+      function figSheet(f) {
+        if (sheets.has(f.name)) return sheets.get(f.name);
+        const c = document.createElement('canvas');
+        c.width = 16 * 3 * 4 + 16;
+        c.height = 32;
+        const g = c.getContext('2d');
+        const hc = f.bald ? f.skin : f.hair;
+        const M = {
+          o: RG.k,
+          s: f.skin,
+          S: dk(f.skin, 0.28),
+          h: hc,
+          H: dk(hc, 0.35),
+          i: f.bald ? lt(f.skin, 0.4) : lt(hc, 0.32),
+          e: RG.k,
+          m: mix(f.skin, [170, 50, 50], 0.55),
+          c: mix(f.skin, [235, 100, 90], 0.35),
+          t: f.shirt,
+          T: dk(f.shirt, 0.3),
+          b: f.trim,
+          l: f.legs,
+          L: dk(f.legs, 0.3),
+          f: [122, 74, 44],
+          F: [74, 44, 36],
+        };
+        const dirs = ['down', 'up', 'side', 'left'];
+        dirs.forEach((d, di) =>
+          [0, 1, 2].forEach((st) => {
+            const D = d === 'left' ? 'side' : d,
+              ox = (di * 3 + st) * 16;
+            const im = g.createImageData(16, 32);
+            const p = (x, y, cc) => {
+              if (x < 0 || x > 15 || y < 0 || y > 31 || !cc) return;
+              if (d === 'left') x = 15 - x;
+              const o = (y * 16 + x) * 4;
+              im.data.set([...cc, 255], o);
+            };
+            const body = BODY[D][st ? 1 : 0],
+              bob = st ? 1 : 0;
+            body.forEach((r, j) =>
+              [...r].forEach((ch, i) => {
+                if (ch !== '.') p(st === 2 && D !== 'side' ? 15 - i : i, 21 + j, M[ch]);
+              }),
+            );
+            if (st === 2 && D === 'side') {
+              im.data.fill(0);
+              body.forEach((r, j) =>
+                [...BODY.side[0][j]].forEach((ch, i) => {
+                  if (ch !== '.') p(i, 21 + j, M[ch]);
+                }),
+              );
+            }
+            const hy = 8 + (st && !(st === 2 && D === 'side') ? 1 : 0);
+            HEAD[D].forEach((r, j) =>
+              [...r].forEach((ch, i) => {
+                if (ch !== '.') p(i, hy + j, M[ch]);
+              }),
+            );
+            const A = (rows, map, x = 0, y = 0) =>
+              rows.forEach((r, j) =>
+                [...r].forEach((ch, i) => ch !== '.' && p(x + i, hy + y + j, map[ch])),
+              );
+            if (f.long) {
+              if (D === 'up')
+                A(
+                  ['.ohhhhhhhhhHHo..', '..ohhhhhhhHHo...', '...oHHHHHHHo....', '....ooooooo.....'],
+                  { o: M.o, h: M.h, H: M.H },
+                  1,
+                  10,
+                );
+              else if (D === 'down')
+                A(
+                  ['ho..........oH', 'ho..........oH', 'hho........oHH', 'oo..........oo'],
+                  { o: M.o, h: M.h, H: M.H },
+                  1,
+                  9,
+                );
+              else A(['ohhh', 'ohhh', 'ohhH', '.ohH', '..oo'], { o: M.o, h: M.h, H: M.H }, 1, 9);
+            }
+            if (f.green) {
+              if (D === 'side')
+                A(['.oo...', 'osSo..', '.osSo.', '..oo..'], { o: M.o, s: M.s, S: M.S }, 2, 7);
+              else {
+                A(['oo..', 'oso.', '.osS'], { o: M.o, s: M.s, S: M.S }, 0, 8);
+                A(['..oo', '.oSo', 'SSo.'], { o: M.o, s: M.s, S: M.S }, 12, 8);
+              }
+            }
+            if (f.beard) {
+              if (D === 'down')
+                A(
+                  ['h........H', 'hhhhhhhhhH', '.hhhmmhhH.', '..hhhhHH..', '...oooo...'],
+                  { h: M.h, H: M.H, m: M.m, o: M.o },
+                  3,
+                  10,
+                );
+              else if (D === 'side')
+                A(['hhh...', 'hhhhhh', '.hhhhH', '..ooo.'], { h: M.h, H: M.H, o: M.o }, 7, 11);
+            }
+            if (f.hat) {
+              const a = f.hat === 'straw' ? [232, 188, 88] : f.hatc,
+                m = {
+                  o: M.o,
+                  a,
+                  A: dk(a, 0.3),
+                  i: lt(a, 0.4),
+                  r: [190, 56, 56],
+                  w: [244, 239, 226],
+                  W: [182, 175, 180],
+                };
+              if (f.hat === 'straw')
+                A(
+                  [
+                    '.....oooooo.....',
+                    '....oiiaaaAo....',
+                    '...oiiaaaaaAo...',
+                    '...orrrrrrrro...',
+                    '.oooaaaaaaaAooo.',
+                    'oiiiaaaaaaaaaAAo',
+                    '.oooooooooooooo.',
+                  ],
+                  m,
+                  0,
+                  0,
+                );
+              else if (f.hat === 'cap')
+                A(
+                  [
+                    '.........oo.....',
+                    '........oaAo....',
+                    '.......oiaAo....',
+                    '......oiaaAo....',
+                    '.....oiiaaAAo...',
+                    '....oiiaaaaAo...',
+                    '...oiiaaaaaaAo..',
+                    '..owwwwwwwwwWWo.',
+                    '..oooooooooooo..',
+                  ],
+                  m,
+                  0,
+                  -3,
+                );
+              else if (f.hat === 'hood') {
+                A(
+                  [
+                    '.....oooooo.....',
+                    '...ooiiaaaaoo...',
+                    '..oiiiaaaaaaAo..',
+                    '.oiiaaaaaaaaaAo.',
+                    '.oiaaaaaaaaaaAo.',
+                    '.oiaaaaaaaaaaAo.',
+                    '.oaaoooooooaaAo.',
+                  ],
+                  m,
+                  0,
+                  1,
+                );
+              } else A(['.oiiaaaaaaaaAAo.', '.oaaaaaaaaaaaAo.'], m, 0, 5);
+            }
+            g.putImageData(im, ox, 0);
+          }),
+        );
+        sheets.set(f.name, c);
+        return c;
+      }
+      // ---------- renderer: only copies tiles ----------
+      const cv = document.getElementById('w');
+      let g, PW, PH;
+      const init = (w, h) => {
+        PW = w;
+        PH = h;
+        cv.width = w;
+        cv.height = h;
+        cv.style.width = w * Zm + 'px';
+        cv.style.height = h * Zm + 'px';
+        g = cv.getContext('2d', { willReadFrequently: true });
+      };
+      const put = (n, x, y) => {
+        const t = TL[n];
+        if (!t) throw n;
+        g.drawImage(sheet, t.x, t.y, t.w, t.h, Math.round(x), Math.round(y), t.w, t.h);
+      };
+      function autoPut(n, x, y, same, f = '') {
+        for (const [qx, qy] of [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [1, 1],
+        ]) {
+          const sx = qx ? 1 : -1,
+            sy = qy ? 1 : -1,
+            h = same(sx, 0),
+            v = same(0, sy),
+            d = same(sx, sy);
+          const cs = h && v ? (d ? 'full' : 'inner') : h ? 'hor' : v ? 'ver' : 'outer';
+          const t = TL[`${n}_${cs}${f}`];
+          g.drawImage(sheet, t.x + qx * 8, t.y + qy * 8, 8, 8, x + qx * 8, y + qy * 8, 8, 8);
+        }
+      }
+      const RO = ['red', 'blue', 'gold', 'red', 'plum', 'blue', 'gold', 'red'];
+      function village(V, cx, cy, fr = 0, people = [], zsign = true) {
+        const tl = (x, y) => (V.tiles[y + V.R] || [])[x + V.R] || ['grass', null];
+        const ox = Math.round(cx * 16 - PW / 2),
+          oy = Math.round(cy * 16 - PH / 2);
+        const X0 = Math.floor(ox / 16) - 2,
+          X1 = X0 + PW / 16 + 5,
+          Y0 = Math.floor(oy / 16) - 2,
+          Y1 = Y0 + PH / 16 + 7;
+        const wf = (fr >> 1) & 3,
+          ff = (fr >> 2) & 1;
+        const isS = (x, y) => ['sand', 'water'].includes(tl(x, y)[0]),
+          sdy = (x, y) =>
+            isS(x, y) ||
+            (tl(x, y)[0] === 'dirt' &&
+              [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ].some(([a, b]) => isS(x + a, y + b)));
+        const fld = V.buildings.filter((b) => b.type === 'field'),
+          inF = (x, y) => fld.some((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+        for (let y = Y0; y < Y1; y++)
+          for (let x = X0; x < X1; x++) {
+            const sx = x * 16 - ox,
+              sy = y * 16 - oy,
+              gr = tl(x, y)[0],
+              ob = tl(x, y)[1],
+              r = H(x, y, 3),
+              p = vn(x * 0.23, y * 0.23, 5);
+            const S1 =
+              (...n) =>
+              (a, b) =>
+                n.includes(tl(x + a, y + b)[0]);
+            put(
+              p > 0.62 && r < 0.4 && !ob
+                ? `flower_${'ryw'[((vn(x * 0.13, y * 0.13, 6) * 5.99) % 3) | 0]}${ff}`
+                : r < 0.55
+                  ? 'grass0'
+                  : r < 0.74
+                    ? 'grass1'
+                    : r < 0.93
+                      ? 'grass2'
+                      : 'grass3',
+              sx,
+              sy,
+            );
+            if (sdy(x, y)) autoPut('sand', sx, sy, (a, b) => sdy(x + a, y + b));
+            if (gr === 'water') autoPut('water', sx, sy, S1('water'), wf);
+            if (inF(x, y)) put('field', sx, sy);
+            else if (gr === 'dirt')
+              autoPut(
+                'dirt',
+                sx,
+                sy,
+                (a, b) =>
+                  (['dirt', 'cobble'].includes(tl(x + a, y + b)[0]) && !inF(x + a, y + b)) ||
+                  V.buildings.some(
+                    (h) => h.type === 'house' && x + a === h.x + h.door && y + b === h.y + h.h - 1,
+                  ),
+              );
+            else if (gr === 'cobble')
+              autoPut('cobble', sx, sy, (a, b) => tl(x + a, y + b)[0] === 'cobble');
+            if (!ob && gr === 'grass' && p < 0.4 && r > 0.965) put('stone', sx, sy);
+          }
+        const O = [],
+          at = (y, fn, x = 0) => O.push([y, x, fn]);
+        for (let y = Y0; y < Y1 + 2; y++)
+          for (let x = X0 - 1; x < X1 + 1; x++) {
+            const o = tl(x, y)[1];
+            if (o && o.startsWith('tree')) {
+              const sx = x * 16 - 8 - ox,
+                sy = y * 16 - 31 - oy;
+              put('shadow_tree', sx + 2, y * 16 + 5 - oy);
+              at(y * 16 + 15, () => put(o, sx, sy), x);
+            }
+          }
+        V.buildings
+          .filter((b) => b.type === 'house')
+          .forEach((h, i) => {
+            const sx = h.x * 16 - ox,
+              sy = h.y * 16 - oy,
+              rn = RO[i % 8],
+              wn = (tl(h.x + h.w - 1, h.y + h.h - 1)[1] || 'wall_beige').split('_')[1],
+              rr = h.h - 1;
+            const sand0 = 0;
+            for (let j = 0; j < h.h; j++)
+              put(j ? 'shadow_side' : 'shadow_side_t', sx + h.w * 16, sy + j * 16);
+            at((h.y + h.h) * 16 - 1, () => {
+              for (let c = 0; c < h.w; c++) {
+                const col = c === 0 ? 'l' : c === h.w - 1 ? 'r' : 'c';
+                for (let j = 0; j < rr; j++)
+                  put(
+                    `roof_${rn}_${j === 0 ? 't' : j === rr - 1 ? 'b' : 'm'}${col}`,
+                    sx + c * 16,
+                    sy - 16 + j * 16,
+                  );
+                put(`wall_${wn}_0${col}`, sx + c * 16, sy + (h.h - 2) * 16);
+                put(`wall_${wn}_1${col}`, sx + c * 16, sy + (h.h - 1) * 16);
+                put('shadow_under', sx + c * 16, sy + (h.h - 2) * 16 + 0);
+              }
+              // redraw eave over wall
+              put('door', sx + h.door * 16, sy + (h.h - 2) * 16);
+              for (let c = 1; c < h.w - 1; c++)
+                if (c !== h.door && (c === 1 || c === h.w - 2))
+                  put('window', sx + c * 16, sy + (h.h - 2) * 16 + 5);
+              if (h.w >= 5 && rr >= 3)
+                put(`dormer_${rn}`, sx + (i % 2 ? h.w * 16 - 46 : 14), sy - 16 + rr * 16 - 36);
+              const chx = sx + (i % 2 ? 14 : h.w * 16 - 32);
+              put('chimney', chx, sy - 27);
+              if (i % 3 !== 1)
+                for (let k = 0; k < 3; k++) {
+                  const t = ((fr + k * 8) % 24) / 24;
+                  put(
+                    'smoke' + Math.min(2, (t * 3) | 0),
+                    chx + Math.round(Math.sin(t * 6) * 2 + t * 7),
+                    sy - 36 - Math.round(t * 30),
+                  );
+                }
+            });
+          });
+        for (const f of fld) {
+          for (let j = 0; j < f.h; j++)
+            for (let i = 0; i < f.w; i++)
+              if (j % 2 === 0)
+                at((f.y + j) * 16 + 13, () =>
+                  put(
+                    'wheat' + (((fr >> 2) + i) & 1),
+                    (f.x + i) * 16 - ox,
+                    (f.y + j) * 16 - 18 - oy,
+                  ),
+                );
+        }
+        at(31, () => {
+          put('well_top', -16 - ox, -32 - oy);
+          put('well_water' + wf, -16 - ox, -oy);
+          put('well_bottom', -16 - ox, 16 - oy);
+        });
+        at(V.sign.y * 16 + 13, () => put('sign', V.sign.x * 16 - ox, V.sign.y * 16 - 17 - oy));
+        for (const f of people) {
+          const x = f.x * 16 - ox,
+            y = f.y * 16 - oy;
+          if (x < -20 || y < -20 || x > PW + 20 || y > PH + 40) continue;
+          if (f.sel) put('ring', x - 8, y + 3);
+          else put('shadow_fig', x, y);
+          at(f.y * 16 + 14, () =>
+            g.drawImage(
+              figSheet(f),
+              ({ down: 0, up: 1, right: 2, left: 3 }[f.d] * 3 + [0, 1, 0, 2][f.st || 0]) * 16,
+              0,
+              16,
+              32,
+              Math.round(x),
+              Math.round(y) - 17,
+              16,
+              32,
+            ),
+          );
+        }
+        O.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((o) => o[2]());
+        return { ox, oy };
+      }
+      const by = (n) => figs.find((f) => f.name === n);
+      const cast = (fr) => {
+        const L = [];
+        const st = (n, x, y, d, o = {}) => L.push({ ...by(n), x, y, d, ...o });
+        const F = 48,
+          t = fr % F,
+          back = t >= F / 2,
+          u = (back ? F - t : t) / 8,
+          wk = (t >> 1) & 3;
+        st('Lorenz', -3, -2.6, 'right', { sel: true });
+        st('Clara', -1.7, -2.6, 'left');
+        st('Karl', 6.5, 3.4, 'left');
+        st('Selma', -2.5, 2.1, 'down');
+        st('Emil', 2.5, 0.8, 'left');
+        st('Luise', -9 + u, 0.1, back ? 'left' : 'right', { st: wk });
+        st('Rosa', 11 - u, -0.7, back ? 'right' : 'left', { st: wk });
+        st('Mia', 0.4, 5.2 + u, back ? 'up' : 'down', { st: wk });
+        st('Wilma', -0.6, -9 + u, back ? 'up' : 'down', { st: wk });
+        st('Bruno', 13.3, -3.2, 'right');
+        st('Fritz', 18.1, -3.1, 'down');
+        st('Walter', -14.5 + u, 1, back ? 'left' : 'right', { st: (wk + 2) & 3 });
+        st('Gustav', -9.4, 4.2, 'up');
+        st('Lene', 7.5, 0.9, 'up');
+        return L;
+      };
+      const por = (f) => {
+        const c = document.createElement('canvas');
+        c.width = 20;
+        c.height = 16;
+        c.getContext('2d').drawImage(figSheet(f), 0, 8, 16, 15, 2, 1, 16, 15);
+        return c.toDataURL();
+      };
+      function mapDraw(fr = 0) {
+        const B = (x, y) => (Z.bio[y] || '')[x] || 'o',
+          mx = 5,
+          my = 9;
+        const nx = PW / 16 + 2,
+          ny = PH / 16 + 3;
+        const vs = Z.sites.map((s) => ({
+          ...s,
+          cx: Math.round(s.x - 0.5),
+          cy: Math.round(s.y - 0.5),
+        }));
+        const wf = (fr >> 1) & 3;
+        for (let y = 0; y < ny; y++)
+          for (let x = 0; x < nx; x++) {
+            const X = x + mx,
+              Y = y + my,
+              b = B(X, Y),
+              sx = x * 16,
+              sy = y * 16;
+            put(H(X, Y, 1) < 0.3 && b !== 'f' ? 'm_grass1' : 'm_grass0', sx, sy);
+            const S =
+              (...n) =>
+              (a, c) =>
+                n.includes(B(X + a, Y + c));
+            if ('bdo'.includes(b)) autoPut('sand', sx, sy, S('b', 'd', 'o'));
+            if (b === 'o') autoPut('water', sx, sy, S('o'), wf);
+            if (b === 'f')
+              put(
+                'm_forest' +
+                  (H(X >> 1, Y >> 1, 2) < 0.35 ? 1 : '') +
+                  ([
+                    [1, 0],
+                    [-1, 0],
+                    [0, 1],
+                    [0, -1],
+                  ].every(([a, c]) => B(X + a, Y + c) === 'f')
+                    ? ''
+                    : 'e'),
+                sx,
+                sy,
+              );
+          }
+        const O = [];
+        for (let y = -1; y < ny; y++)
+          for (let x = -1; x < nx; x++) {
+            const X = x + mx,
+              Y = y + my;
+            if (
+              B(X, Y) === 'm' &&
+              (X + Y) & 1 &&
+              !vs.some((v) => Math.abs(v.cx - X) < 2 && Math.abs(v.cy - Y) < 2)
+            )
+              O.push([y, () => put('m_mount1', x * 16 - 8, y * 16 - 14 + ((H(X, Y, 4) * 3) | 0))]);
+          }
+        const lab = [];
+        for (const v of vs) {
+          const x = (v.cx - mx) * 16 - 8,
+            y = (v.cy - my) * 16 - 8;
+          if (x < -30 || y < -30 || x > PW || y > PH) continue;
+          O.push([v.cy - my + 0.5, () => put('m_village', x, y)]);
+          lab.push({ x: (x + 16) * Zm, y: (y - 1) * Zm, name: v.name });
+        }
+        O.sort((a, b) => a[0] - b[0]).forEach((o) => o[1]());
+        return lab;
+      }
+      const W = innerWidth,
+        HH = innerHeight;
+      if (view === 'map') {
+        init(Math.ceil(W / Zm), Math.ceil(HH / Zm));
+        ui('map', mapDraw());
+      } else if (view === 'sheet') {
+        const h = (py + rowH) * 16;
+        document.body.style.background = '#20182c';
+        cv.width = SW;
+        cv.height = h;
+        cv.style.width = SW * Zm + 'px';
+        cv.style.height = h * Zm + 'px';
+        g = cv.getContext('2d');
+        g.fillStyle = '#4a5a6c';
+        g.fillRect(0, 0, SW, h);
+        g.drawImage(sheet, 0, 0);
+      } else if (view === 'figs') {
+        init(16 * 12 + 16, 7 * 32);
+        g.fillStyle = C.g2;
+        g.fillRect(0, 0, PW, PH);
+        ['Lorenz', 'Clara', 'Selma', 'Emil', 'Luise', 'Rosa', 'Karl'].forEach((n, i) =>
+          g.drawImage(figSheet(by(n)), 8, i * 32),
+        );
+      } else if (view === 'anim') {
+        init(+q.get('w'), +q.get('h'));
+        window.frame = (i) => {
+          g.clearRect(0, 0, PW, PH);
+          village(Z.V.hero, +q.get('cx'), +q.get('cy'), i, cast(i));
+          return cv.toDataURL('image/png');
+        };
+        frame(0);
+      } else {
+        init(Math.ceil(W / Zm), Math.ceil(HH / Zm));
+        const beach = view === 'beach';
+        const V = beach ? Z.V.beach : Z.V.hero;
+        const det = view === 'detail';
+        const c = det ? [-1.6, -2.6 + (HH * 0.21) / 16 / Zm + 1] : beach ? [0.5, 0.5] : [0.5, 0.5];
+        const ppl = beach
+          ? cast(6).filter((f) => !['Bruno', 'Fritz', 'Gustav', 'Lene', 'Mia'].includes(f.name))
+          : cast(6);
+        S.name = V.name;
+        const { ox, oy } = village(V, ...c, 2, ppl);
+        ui(
+          det ? 'detail' : 'hero',
+          null,
+          { x: (-3 * 16 + 8 - ox) * Zm, y: (-2.6 * 16 - 10 - oy) * Zm },
+          por(by('Lorenz')),
+        );
+      }
+      document.title = 'ready';
+    </script>
+  </body>
+</html>

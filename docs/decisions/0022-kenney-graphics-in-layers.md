@@ -1,6 +1,6 @@
 # 0022 – Graphics from Kenney packs, figures from layers
 
-- **Status:** accepted
+- **Status:** superseded by 0041
 - **Date:** 2026-12-04
 
 ## Context

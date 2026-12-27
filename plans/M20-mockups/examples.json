@@ -1,0 +1,223 @@
+{
+  "figs": [
+    {
+      "name": "Luise",
+      "green": false,
+      "skin": [200, 164, 128],
+      "shirt": [199, 182, 220],
+      "trim": [160, 132, 196],
+      "legs": [255, 244, 201],
+      "hair": [114, 88, 57],
+      "beard": false,
+      "long": true,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Rosa",
+      "green": true,
+      "skin": [64, 156, 98],
+      "shirt": [180, 167, 140],
+      "trim": [181, 148, 108],
+      "legs": [79, 79, 79],
+      "hair": [226, 212, 168],
+      "beard": false,
+      "long": true,
+      "bald": false,
+      "hat": "band",
+      "hatc": [163, 84, 34]
+    },
+    {
+      "name": "Mia",
+      "green": false,
+      "skin": [229, 196, 157],
+      "shirt": [55, 170, 165],
+      "trim": [176, 128, 82],
+      "legs": [199, 182, 220],
+      "hair": [192, 117, 28],
+      "beard": true,
+      "long": true,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Emil",
+      "green": false,
+      "skin": [229, 196, 157],
+      "shirt": [79, 79, 79],
+      "trim": [64, 64, 64],
+      "legs": [163, 84, 34],
+      "hair": [114, 88, 57],
+      "beard": true,
+      "long": false,
+      "bald": false,
+      "hat": "cap",
+      "hatc": [160, 132, 196]
+    },
+    {
+      "name": "Lene",
+      "green": true,
+      "skin": [64, 156, 98],
+      "shirt": [199, 182, 220],
+      "trim": [160, 132, 196],
+      "legs": [100, 140, 50],
+      "hair": [161, 125, 82],
+      "beard": true,
+      "long": true,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Lorenz",
+      "green": false,
+      "skin": [178, 128, 84],
+      "shirt": [198, 101, 39],
+      "trim": [40, 125, 121],
+      "legs": [233, 233, 233],
+      "hair": [58, 40, 34],
+      "beard": false,
+      "long": false,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Fritz",
+      "green": true,
+      "skin": [64, 156, 98],
+      "shirt": [156, 145, 120],
+      "trim": [126, 114, 88],
+      "legs": [198, 101, 39],
+      "hair": [149, 92, 24],
+      "beard": false,
+      "long": true,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Walter",
+      "green": false,
+      "skin": [200, 164, 128],
+      "shirt": [198, 101, 39],
+      "trim": [149, 116, 77],
+      "legs": [161, 125, 82],
+      "hair": [202, 202, 202],
+      "beard": false,
+      "long": false,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Bruno",
+      "green": true,
+      "skin": [64, 156, 98],
+      "shirt": [149, 206, 62],
+      "trim": [100, 140, 50],
+      "legs": [114, 88, 57],
+      "hair": [191, 177, 131],
+      "beard": true,
+      "long": false,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Karl",
+      "green": false,
+      "skin": [229, 196, 157],
+      "shirt": [199, 182, 220],
+      "trim": [160, 132, 196],
+      "legs": [64, 64, 64],
+      "hair": [92, 62, 40],
+      "beard": false,
+      "long": false,
+      "bald": true,
+      "hat": null
+    },
+    {
+      "name": "Wilma",
+      "green": false,
+      "skin": [229, 196, 157],
+      "shirt": [198, 101, 39],
+      "trim": [177, 92, 35],
+      "legs": [198, 101, 39],
+      "hair": [92, 62, 40],
+      "beard": false,
+      "long": true,
+      "bald": false,
+      "hat": null
+    },
+    {
+      "name": "Selma",
+      "green": false,
+      "skin": [200, 164, 128],
+      "shirt": [180, 167, 140],
+      "trim": [149, 206, 62],
+      "legs": [163, 84, 34],
+      "hair": [191, 177, 131],
+      "beard": true,
+      "long": true,
+      "bald": false,
+      "hat": "straw",
+      "hatc": [40, 125, 121]
+    },
+    {
+      "name": "Clara",
+      "green": false,
+      "skin": [229, 196, 157],
+      "shirt": [248, 243, 224],
+      "trim": [164, 152, 98],
+      "legs": [163, 84, 34],
+      "hair": [92, 62, 40],
+      "beard": false,
+      "long": true,
+      "bald": false,
+      "hat": "cap",
+      "hatc": [200, 200, 200]
+    },
+    {
+      "name": "Gustav",
+      "green": false,
+      "skin": [159, 124, 77],
+      "shirt": [199, 182, 220],
+      "trim": [160, 132, 196],
+      "legs": [160, 132, 196],
+      "hair": [192, 117, 28],
+      "beard": true,
+      "long": false,
+      "bald": false,
+      "hat": null
+    }
+  ],
+  "S": {
+    "dlg": { "who": "Lorenz zu Clara:", "text": "Hallo du! Ich heiße Lorenz. Und du?" },
+    "detail": {
+      "id": "npc:-20:-8:6",
+      "name": "Lorenz",
+      "village": "Weidenheim",
+      "activity": "Unterhalten mit jemand Unbekanntem",
+      "needs": [
+        { "key": "thirst", "label": "Durst", "percent": 26 },
+        { "key": "hunger", "label": "Hunger", "percent": 33 },
+        { "key": "fatigue", "label": "Müdigkeit", "percent": 30 },
+        { "key": "social", "label": "Geselligkeit", "percent": 39 },
+        { "key": "quiet", "label": "Ruhebedarf", "percent": 0 }
+      ],
+      "traits": [
+        { "key": "sociability", "label": "Geselligkeit", "value": 100 },
+        { "key": "curiosity", "label": "Neugier", "value": 48 },
+        { "key": "patience", "label": "Geduld", "value": 99 },
+        { "key": "courage", "label": "Mut", "value": 52 }
+      ],
+      "skills": [],
+      "log": [
+        { "t": 120, "text": "Sage zu jemand Unbekanntem: „Hallo du! Ich heiße Lorenz. Und du?“" },
+        { "t": 29, "text": "Möchte mit jemand Unbekanntem reden." },
+        {
+          "t": 29,
+          "text": "Abwägen: Unterhalten 22 · Umhergehen 13 · Ausruhen 9 · Schlafen 7 · Essen 7 · Trinken 3 → Unterhalten"
+        },
+        { "t": 28, "text": "Jemand Unbekanntes ist weitergegangen, gebe auf." },
+        { "t": 1, "text": "Möchte mit jemand Unbekanntem reden." }
+      ]
+    }
+  }
+}

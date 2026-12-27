@@ -43,7 +43,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0019](0019-exact-resume-from-save.md) | Export and import resume at exactly the same point | accepted |
 | [0020](0020-three-zoom-levels-by-button.md) | Three zoom levels with two buttons | accepted |
 | [0021](0021-vue-without-build-canvas.md) | PWA with Vue 3 without a build step, world on Canvas | accepted |
-| [0022](0022-kenney-graphics-in-layers.md) | Graphics from Kenney packs, figures from layers | accepted |
+| [0022](0022-kenney-graphics-in-layers.md) | Graphics from Kenney packs, figures from layers | superseded by 0041 |
 | [0023](0023-houses-without-interior.md) | Houses are shown from outside only | accepted |
 | [0024](0024-detail-view-lower-half.md) | The detail view covers the lower half of the screen | accepted |
 | [0025](0025-parchment-theme.md) | Controls in a parchment pixel theme with the font VT323 | accepted |
@@ -62,3 +62,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0038](0038-food-and-discoveries.md) | Activities grow out of need: real food and discoveries by combining | accepted |
 | [0039](0039-order-food-first.md) | Food first, then discovering, then passing on | accepted |
 | [0040](0040-food-knowledge.md) | Food is scarce, unknown at first, and hungry NPCs can ask for it | accepted |
+| [0041](0041-own-tile-set-snes-style.md) | Own tile set in the style of 16-bit adventure games | accepted |
+| [0042](0042-global-level-as-tile-map.md) | Global level is a map of tiles | accepted |

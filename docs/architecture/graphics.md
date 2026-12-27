@@ -20,7 +20,7 @@ Tiles 16×16 px with 1 px gap: cell `[column, row]` is at `x = column × 17`, `y
 | Cobble; crops; signpost | [7, 2]; [22, 10], [22, 11]; [19, 0] |
 
 ## Figures
-Order `body` → `legs` → `torso` → `hair` → `hat` (`character.mjs`). Columns in the character set: body 0–1 (rows 0–3), legs 3–4, torso 6–17, hair and beards 19–26, hats 28–31, shields and weapons from 33 (unused). The set has no walk animation (M9).
+Order `body` → `legs` → `torso` → `hair` → `hat` (`character.mjs`). Columns in the character set: body 0–1 (rows 0–3), legs 3–4, torso 6–17, hair and beards 19–26, hats 28–31, shields and weapons from 33 (unused). The set has no walk animation (M20b).
 
 Portrait: head of the composed sprite, enlarged without smoothing.
 
